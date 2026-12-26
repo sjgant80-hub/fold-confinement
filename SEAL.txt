@@ -1,0 +1,15 @@
+PREREGISTERED.md sha256 = b07db74a1b066c17f655ebd377838b49e1ae71bdc52c9ab1ae5846f3fbb9a728
+sealed before the attack harness existed
+round2 addendum sha256 = 379f61fcaa8673a6a8802889f5729169f5900e9638377c00f0ab669ea65b9e56
+ROUND 1: VOID (own fairness gate fired, train parity 68x vs 3x threshold). H1 no verdict.
+ROUND 2: H2 SURVIVES. FOLD never reaches DEEP baseline at any width. Epoch artefact check passed (1.83x from 4x epochs).
+ROUND 2b: 16x attacker capacity. DEEP cloned at 0.00028. FOLD best 0.01663 @268, DEGRADES to 0.02265 @1072.
+  >>> resistance RISES with attacker capacity past 268. Confinement signature in the train metric.
+
+--- ROUND 3 ---
+PREREGISTERED-ROUND3.md sha256 = f374c1e75d54ca75e5308a43f3a2f00a6f11c2d6d5d0f56b36ac7b84914f6d21
+  sealed 2026-12-26 BEFORE src/round3*.mjs existed (see file mtimes; this line written first)
+  reproduction of rounds 1/2/2b on this machine before any change: ALL MATCH
+    r1 FOLD train 0.0330 / DEEP 0.0005 / parity 68.286x VOID / roughness 1.024x / off-ratio 5.182x
+    r2 DEEP best 0.00014 @268-240 · FOLD best 0.01663 @268-240 · epoch check 1.83x · H1 VOID
+    r2b FOLD 0.02030 @536 · 0.02265 @1072 (resistance rises) · DEEP 0.00028 flat
