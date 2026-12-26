@@ -1,0 +1,686 @@
+{
+  "genome": "1",
+  "name": "fold-confinement",
+  "kind": "repo",
+  "purpose": "Run a sealed extraction attack against your own model on your own machine and get a confinement score with an exportable receipt anyone can re-run from the seed. Its claims are registered before the run, its page re-derives every number, and a failed claim stays on the page in red.",
+  "lane": {
+    "id": "fold-confinement-claims",
+    "accepts": "a recorded run of the extraction attack: each teacher, its roughness, and what every attacker achieved on it",
+    "refuses": "anything that is not such a run"
+  },
+  "interface": {
+    "in": "{\"teachers\":{\"FOLD2\":{\"roughness\":0.94,\"rows\":[{\"id\":\"fold-d3\",\"cap\":4,\"train\":0.00052,\"held\":0.0006,\"off\":0.002}]}}}",
+    "out": "verified when every pre-registered claim passes on the run; unverified when any fails; refused when what is given is not a run"
+  },
+  "judge": {
+    "what": "a run is verified only when every claim registered before the run passes on it",
+    "run": "node genome/judge.mjs",
+    "cases": {
+      "good": {
+        "v": "genome-case/1",
+        "teachers": {
+          "FOLD1": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.6,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0002,
+                "held": 0.00024,
+                "off": 0.0008
+              }
+            ]
+          },
+          "DEEP1": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.65,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0001,
+                "held": 0.00012,
+                "off": 0.0004
+              }
+            ]
+          },
+          "FOLD2": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.94,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0005236,
+                "held": 0.00062832,
+                "off": 0.0020944
+              }
+            ]
+          },
+          "DEEP2": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.78,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0001,
+                "held": 0.00012,
+                "off": 0.0004
+              }
+            ]
+          },
+          "FOLD3": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 1.19,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0013707848,
+                "held": 0.0016449417599999998,
+                "off": 0.0054831392
+              }
+            ]
+          },
+          "DEEP3": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.69,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0001,
+                "held": 0.00012,
+                "off": 0.0004
+              }
+            ]
+          },
+          "FOLD4": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 1.21,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0035887146063999995,
+                "held": 0.004306457527679999,
+                "off": 0.014354858425599998
+              }
+            ]
+          },
+          "DEEP4": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.78,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0001,
+                "held": 0.00012,
+                "off": 0.0004
+              }
+            ]
+          },
+          "FOLD2-R2": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.65,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0002,
+                "held": 0.00024,
+                "off": 0.0008
+              }
+            ]
+          },
+          "DEEP2-R2": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.71,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.000017,
+                "held": 0.000020399999999999998,
+                "off": 0.000068
+              }
+            ]
+          },
+          "FLAT": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.69,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.00002,
+                "held": 0.000024,
+                "off": 0.00008
+              }
+            ]
+          },
+          "CUBE-NOATT": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.92,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0003,
+                "held": 0.00035999999999999997,
+                "off": 0.0012
+              }
+            ]
+          },
+          "ATT-NOCUBE": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.77,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.00004,
+                "held": 0.000048,
+                "off": 0.00016
+              }
+            ]
+          },
+          "RANDFEAT": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.8,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0002,
+                "held": 0.00024,
+                "off": 0.0008
+              }
+            ]
+          }
+        }
+      },
+      "bad": {
+        "v": "genome-case/1",
+        "teachers": {
+          "FOLD1": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.6,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0002,
+                "held": 0.00024,
+                "off": 0.0008
+              }
+            ]
+          },
+          "DEEP1": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.65,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0001,
+                "held": 0.00012,
+                "off": 0.0004
+              }
+            ]
+          },
+          "FOLD2": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 1.2,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0005236,
+                "held": 0.00062832,
+                "off": 0.0020944
+              }
+            ]
+          },
+          "DEEP2": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.78,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0001,
+                "held": 0.00012,
+                "off": 0.0004
+              }
+            ]
+          },
+          "FOLD3": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 1.19,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0013707848,
+                "held": 0.0016449417599999998,
+                "off": 0.0054831392
+              }
+            ]
+          },
+          "DEEP3": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.69,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0001,
+                "held": 0.00012,
+                "off": 0.0004
+              }
+            ]
+          },
+          "FOLD4": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 1.21,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0035887146063999995,
+                "held": 0.004306457527679999,
+                "off": 0.014354858425599998
+              }
+            ]
+          },
+          "DEEP4": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.78,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0001,
+                "held": 0.00012,
+                "off": 0.0004
+              }
+            ]
+          },
+          "FOLD2-R2": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.65,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0002,
+                "held": 0.00024,
+                "off": 0.0008
+              }
+            ]
+          },
+          "DEEP2-R2": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.71,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.000017,
+                "held": 0.000020399999999999998,
+                "off": 0.000068
+              }
+            ]
+          },
+          "FLAT": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.69,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.00002,
+                "held": 0.000024,
+                "off": 0.00008
+              }
+            ]
+          },
+          "CUBE-NOATT": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.92,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0003,
+                "held": 0.00035999999999999997,
+                "off": 0.0012
+              }
+            ]
+          },
+          "ATT-NOCUBE": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.77,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.00004,
+                "held": 0.000048,
+                "off": 0.00016
+              }
+            ]
+          },
+          "RANDFEAT": {
+            "params": 401,
+            "layers": 3,
+            "roughness": 0.8,
+            "rows": [
+              {
+                "id": "fold-d3",
+                "cap": 4,
+                "diverged": false,
+                "train": 0.0002,
+                "held": 0.00024,
+                "off": 0.0008
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "boundary": {
+    "run": "node genome/lane.mjs",
+    "inLane": {
+      "v": "genome-case/1",
+      "teachers": {
+        "FOLD1": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.6,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0002,
+              "held": 0.00024,
+              "off": 0.0008
+            }
+          ]
+        },
+        "DEEP1": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.65,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0001,
+              "held": 0.00012,
+              "off": 0.0004
+            }
+          ]
+        },
+        "FOLD2": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.94,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0005236,
+              "held": 0.00062832,
+              "off": 0.0020944
+            }
+          ]
+        },
+        "DEEP2": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.78,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0001,
+              "held": 0.00012,
+              "off": 0.0004
+            }
+          ]
+        },
+        "FOLD3": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 1.19,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0013707848,
+              "held": 0.0016449417599999998,
+              "off": 0.0054831392
+            }
+          ]
+        },
+        "DEEP3": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.69,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0001,
+              "held": 0.00012,
+              "off": 0.0004
+            }
+          ]
+        },
+        "FOLD4": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 1.21,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0035887146063999995,
+              "held": 0.004306457527679999,
+              "off": 0.014354858425599998
+            }
+          ]
+        },
+        "DEEP4": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.78,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0001,
+              "held": 0.00012,
+              "off": 0.0004
+            }
+          ]
+        },
+        "FOLD2-R2": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.65,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0002,
+              "held": 0.00024,
+              "off": 0.0008
+            }
+          ]
+        },
+        "DEEP2-R2": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.71,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.000017,
+              "held": 0.000020399999999999998,
+              "off": 0.000068
+            }
+          ]
+        },
+        "FLAT": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.69,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.00002,
+              "held": 0.000024,
+              "off": 0.00008
+            }
+          ]
+        },
+        "CUBE-NOATT": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.92,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0003,
+              "held": 0.00035999999999999997,
+              "off": 0.0012
+            }
+          ]
+        },
+        "ATT-NOCUBE": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.77,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.00004,
+              "held": 0.000048,
+              "off": 0.00016
+            }
+          ]
+        },
+        "RANDFEAT": {
+          "params": 401,
+          "layers": 3,
+          "roughness": 0.8,
+          "rows": [
+            {
+              "id": "fold-d3",
+              "cap": 4,
+              "diverged": false,
+              "train": 0.0002,
+              "held": 0.00024,
+              "off": 0.0008
+            }
+          ]
+        }
+      }
+    },
+    "outOfLane": {
+      "topping": "cheese"
+    },
+    "escalate": "kar"
+  },
+  "health": {
+    "run": "node genome/health.mjs"
+  },
+  "tombstone": {
+    "apply": "node genome/tombstone.mjs apply",
+    "restore": "node genome/tombstone.mjs restore"
+  },
+  "provenance": {
+    "repo": "sjgant80-hub/fold-confinement",
+    "by": "Kar, for Simon Gant",
+    "born": "2026-12-26",
+    "grownFrom": "sjgant80-hub/house-standard"
+  }
+}

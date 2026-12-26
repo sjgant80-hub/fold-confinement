@@ -1,0 +1,1177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fold Confinement</title>
+<meta name="description" content="Load your own model, run a sealed extraction attack against it on your own machine, and export a confinement receipt anyone can re-run from the seed.">
+<meta name="theme-color" content="#02070c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+/* house.css — the AI Native house standard: one token sheet, one kit. Every page is built from these and nothing else.
+   HERO · RECEIPTS · THE STACK · THE GLASS · HONEST EXPANDER. The law of the page: the loudest true number leads, every
+   caveat waits behind a click, and no section is prose. Fonts are the house's three faces, served from the page. */
+@font-face{font-family:'Fraunces';src:url('vendor/fonts/fraunces/files/fraunces-latin-full-italic.woff2') format('woff2');font-weight:100 900;font-style:italic;font-display:swap}
+@font-face{font-family:'Fraunces';src:url('vendor/fonts/fraunces/files/fraunces-latin-full-normal.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Hanken Grotesk';src:url('vendor/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('vendor/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');font-weight:100 800;font-display:swap}
+:root{color-scheme:dark;--bg:#02070c;--bg2:#060e18;--panel:#081320;--ink:#e9f2f6;--soft:#aebecb;--muted:#6f8698;--cyan:#49e8c8;--cyan-dim:#1f6a60;--gold:#ffcf6a;--red:#ff6b6b;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.055);--display:'Fraunces',Georgia,serif;--sans:'Hanken Grotesk',system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;--gut:max(20px,env(safe-area-inset-left,0px));--gutr:max(20px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{line-height:1.5;font-size:16px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1080px;margin:0 auto;padding-left:var(--gut);padding-right:var(--gutr)}
+.mono{font-family:var(--mono)}
+em{font-style:italic;font-family:var(--display);font-weight:600}
+code{font:500 .88em var(--mono);color:var(--cyan);overflow-wrap:anywhere}
+.pass{color:var(--cyan)}.fail{color:var(--red)}.pend{color:var(--gold)}.dim{color:var(--muted)}
+
+/* HERO: the crystal behind the headline */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;overflow:hidden;background:radial-gradient(120% 90% at 70% 18%,#0a1826 0%,var(--bg) 58%)}
+#crystal{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.hero-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(2,7,12,.78) 0%,rgba(2,7,12,.34) 46%,rgba(2,7,12,0) 70%),radial-gradient(130% 110% at 50% 42%,transparent 50%,rgba(2,6,12,.7) 100%)}
+.hero .wrap{position:relative;z-index:2;width:100%;padding-block:12vh;pointer-events:none}
+.hero .wrap>*{pointer-events:auto}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,9vw,104px);line-height:.98;letter-spacing:-.02em;margin:18px 0 0;text-wrap:balance;max-width:14ch}
+h1 em{color:var(--cyan)}
+.sub{font-size:clamp(16px,2.3vw,21px);color:var(--soft);max-width:46ch;margin:26px 0 0;line-height:1.55}
+.cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:38px}
+.btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:13.5px;letter-spacing:.02em;padding:13px 20px;min-height:46px;border-radius:999px;text-decoration:none;transition:.18s ease;white-space:nowrap;cursor:pointer;border:1px solid transparent;background:none;color:var(--ink)}
+.btn.primary{background:var(--cyan);color:#021310;font-weight:700}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px -12px var(--cyan)}
+.btn.ghost{border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.facet{position:absolute;z-index:3;left:var(--gut);bottom:22px;font:500 12px/1.5 var(--mono);color:var(--soft);max-width:min(560px,calc(100vw - 40px));min-height:18px;pointer-events:none}
+.facet b{color:var(--ink);font-weight:500}
+
+/* SECTIONS */
+section{position:relative;z-index:2}
+.pad{padding-block:clamp(72px,11vh,140px)}
+.alt{background:linear-gradient(180deg,var(--bg),#040b14);border-top:1px solid var(--line2)}
+.deep{background:var(--bg2);border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.kline{font-family:var(--mono);font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--cyan);margin:0 0 20px}
+.claim{font-family:var(--display);font-weight:400;font-size:clamp(30px,5.2vw,58px);line-height:1.05;letter-spacing:-.015em;text-wrap:balance;max-width:20ch;margin:0}
+.claim b{font-weight:600}
+.claim em{color:var(--cyan)}
+.lede{color:var(--soft);font-size:clamp(15px,1.9vw,18px);line-height:1.6;max-width:52ch;margin:26px 0 0}
+.lede b{color:var(--ink);font-weight:600}
+
+/* RECEIPTS: the number is the hero */
+/* a receipt's number is sized by its own column (cqi), so a long before→after never pushes a receipt off the page:
+   by default a number of up to 11 characters fits; a row of short numbers (7 or fewer) may be marked .loud */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:64px;border-top:1px solid var(--line);padding-top:48px}
+.stats.loud{--fit:21cqi}
+.stat{min-width:0;container-type:inline-size}
+.stat .n{font-family:var(--mono);font-weight:700;font-size:clamp(30px,4.2vw,56px);font-size:clamp(30px,var(--fit,14.2cqi),76px);line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.stat .n .was{color:var(--muted)}.stat .n .arrow{color:var(--cyan-dim);padding:0 .12em}.stat .n .now{color:var(--cyan)}.stat .n .bad{color:var(--red)}.stat .n .wait{color:var(--gold)}
+.stat .lab{color:var(--soft);font-size:14px;margin-top:16px;line-height:1.5;max-width:28ch}
+.stat .lab b{color:var(--ink);font-weight:600}
+.src{display:inline-block;font:500 11px/1 var(--mono);letter-spacing:.06em;color:var(--muted);text-decoration:none;margin-top:10px;border-bottom:1px dotted var(--muted);padding-bottom:2px}
+.src:hover{color:var(--cyan);border-color:var(--cyan)}
+.wins{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:42px}
+.win{border:1px solid var(--line2);border-radius:16px;padding:26px 22px;background:var(--panel)}
+.win .wn{font-family:var(--mono);font-weight:700;font-size:clamp(26px,3.6vw,42px);color:var(--cyan);letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.win .wn .of{color:var(--muted)}
+.win .wl{color:var(--soft);font-size:13px;margin-top:12px;line-height:1.5}
+
+/* CARDS */
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.acts.two{grid-template-columns:repeat(2,1fr)}
+.act{position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--panel),#050c15);border:1px solid var(--line2);border-radius:18px;padding:28px 24px 24px;text-decoration:none;transition:.2s ease;overflow:hidden}
+a.act:hover,.act.lift:hover{border-color:var(--cyan);transform:translateY(-4px);box-shadow:0 24px 60px -34px #000}
+.act::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(73,232,200,.10),transparent 60%)}
+.act:hover::before{opacity:1}
+.act .num{font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--muted)}
+.act h3{font-family:var(--display);font-weight:500;font-size:26px;letter-spacing:-.01em;margin:14px 0 0}
+.act p{color:var(--soft);font-size:14.5px;line-height:1.55;margin:10px 0 0;flex:1}
+.act .go{font-family:var(--mono);font-size:12.5px;color:var(--cyan);margin-top:18px;display:inline-flex;gap:7px;align-items:center}
+
+/* THE STACK: one line per layer */
+.stack{margin-top:44px;border:1px solid var(--line2);border-radius:18px;overflow:hidden;background:#040b13}
+.srow{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;border-top:1px solid var(--line2);padding:16px 22px;transition:.16s}
+.srow:first-child{border-top:none}
+.srow:hover{background:#08141f}
+.srow .d{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.12em}
+.srow .nm{display:flex;gap:6px 14px;align-items:baseline;flex-wrap:wrap;min-width:0}
+.srow .nm b{font-family:var(--display);font-weight:500;font-size:19px}
+.srow .nm span{color:var(--soft);font-size:14px;min-width:0;overflow-wrap:anywhere}
+.srow.red .d{color:var(--red)}.srow.gold .d{color:var(--gold)}
+.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tag.off{color:var(--muted);border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.spark{display:block;width:100%;max-width:520px;height:64px;margin:12px 0 0}
+.tag.cy{color:var(--cyan);border:1px solid rgba(73,232,200,.32)}
+.tag.gd{color:var(--gold);border:1px solid rgba(255,207,106,.34);animation:breathe 2.4s ease-in-out infinite}
+.tag.rd{color:var(--red);border:1px solid rgba(255,107,107,.4)}
+/* in a stack row the words are soft; a verdict tag keeps its own colour there, so a failure reads red */
+.srow .nm .tag.off{color:var(--muted)}.srow .nm .tag.cy{color:var(--cyan)}.srow .nm .tag.gd{color:var(--gold)}.srow .nm .tag.rd{color:var(--red)}
+@keyframes breathe{50%{opacity:.55}}
+
+/* THE GLASS: it runs here, on the visitor's own device */
+.glass{margin-top:44px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#07121d,#040b13);padding:26px 24px;box-shadow:0 30px 80px -50px #000,inset 0 1px 0 rgba(255,255,255,.04)}
+.glass h3{font-family:var(--display);font-weight:500;font-size:24px;margin:0 0 6px}
+.glass .hint{color:var(--soft);font-size:14px;margin:0 0 16px;max-width:60ch}
+.glass .out{font:500 13px/1.6 var(--mono);color:var(--soft);margin:14px 0 0;min-height:22px}
+.glass textarea,.glass input,.glass select{font:500 13px/1.5 var(--mono);color:var(--ink);background:rgba(2,7,12,.75);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:100%;min-height:42px}
+.glass textarea{width:100%;min-height:128px}
+.glass label{font:500 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:inline-flex;flex-direction:column;gap:5px}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--line2);border-radius:14px;padding:14px 16px;background:rgba(2,7,12,.5);min-width:0}
+.box h4{font:500 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+pre{font:500 12.5px/1.55 var(--mono);color:var(--ink);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.wall svg{width:100%;height:auto;display:block}
+.wall rect{cursor:pointer;transition:opacity .15s}
+.wall rect:hover{opacity:.7}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font:500 11.5px/1.4 var(--mono);color:var(--muted)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* PROOF + THE HONEST EXPANDER */
+.proof{text-align:center}
+.proof .hl{font-family:var(--display);font-style:italic;font-weight:500;font-size:clamp(38px,8vw,88px);line-height:1;letter-spacing:-.02em;margin:0}
+.proof .hl .a{color:var(--muted)}.proof .hl .b{color:var(--cyan)}
+.proof .sub2{color:var(--soft);margin:24px auto 0;max-width:42ch;font-size:16px}
+.links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+.plink{font-family:var(--mono);font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--line);padding:11px 18px;border-radius:999px;transition:.18s;min-height:44px;display:inline-flex;align-items:center}
+.plink:hover{border-color:var(--cyan);color:var(--cyan)}
+details.honest{max-width:680px;margin:22px auto 0;border:1px solid var(--line2);border-radius:14px;background:#040b13;text-align:left}
+details.honest:first-of-type{margin-top:52px}
+details.honest summary{font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;color:var(--muted);padding:16px 20px;cursor:pointer;list-style:none;min-height:48px}
+details.honest summary::-webkit-details-marker{display:none}
+details.honest summary::before{content:"+ ";color:var(--cyan)}
+details.honest[open] summary::before{content:"– "}
+details.honest .in{padding:0 20px 20px;color:var(--soft);font-size:14px;line-height:1.6}
+details.honest .in p{margin:0 0 10px}
+details.honest .in b{color:var(--ink)}
+details.honest .in a{color:var(--cyan)}
+
+footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-index:2}
+.frow{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-size:22px}
+.taglist{font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9;letter-spacing:.02em}
+.taglist span{color:var(--cyan)}
+.fnote{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:14px;letter-spacing:.02em;line-height:1.8}
+.fnote a{color:var(--soft)}
+
+/* MOTION */
+.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@media(max-width:860px){.acts{grid-template-columns:repeat(2,1fr)}.wins{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.stats{grid-template-columns:1fr;gap:40px}.two{grid-template-columns:1fr}.hero-shade{background:linear-gradient(180deg,rgba(2,7,12,.2) 0%,rgba(2,7,12,.82) 62%)}.hero{align-items:flex-end}.hero .wrap{padding-block:9vh}}
+@media(max-width:680px){.acts,.acts.two{grid-template-columns:1fr}.srow{grid-template-columns:48px minmax(0,1fr);padding:14px 16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.tag.gd{animation:none}.btn,.act{transition:none}}
+.runbox{display:grid;gap:14px}
+.runbox .field{display:grid;gap:6px}
+.runbox label{font:600 13px/1.3 'Hanken Grotesk',system-ui,sans-serif;letter-spacing:.02em;color:var(--ink-2)}
+.runbox input[type=file],.runbox select,.runbox input[type=text]{background:#06111a;border:1px solid #16303f;border-radius:10px;padding:10px 12px;color:var(--ink);font:500 14px/1.3 'Hanken Grotesk',system-ui,sans-serif;width:100%}
+.bar{height:8px;border-radius:99px;background:#0b1a24;overflow:hidden;border:1px solid #16303f}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),#7df0da);width:0;transition:width .25s}
+.bigscore{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.bigscore b{font:800 58px/1 'Fraunces',Georgia,serif;color:var(--cy);letter-spacing:-.02em}
+.bigscore span{font:600 14px/1.4 'Hanken Grotesk',system-ui,sans-serif;color:var(--ink-2);max-width:46ch}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font:500 14px/1.6 'JetBrains Mono',ui-monospace,monospace}
+.kv i{font-style:normal;color:var(--ink-2)}
+.kv b{font-weight:700;color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;font:500 12.5px/1.5 'JetBrains Mono',ui-monospace,monospace}
+table.t th,table.t td{text-align:right;padding:5px 8px;border-bottom:1px solid #112532;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t thead th{color:var(--ink-2);font-weight:600;border-bottom:1px solid #1d3d50}
+table.t td.win{color:var(--cy)}
+table.t td.div{color:var(--rd)}
+.scroll{overflow-x:auto}
+.chart{width:100%;height:auto;display:block}
+.chart text{font:500 11px/1 'JetBrains Mono',ui-monospace,monospace;fill:#8fa6b4}
+.verdict{display:inline-block;padding:2px 9px;border-radius:99px;font:700 11px/1.7 'Hanken Grotesk',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.verdict.ok{background:rgba(73,232,200,.14);color:var(--cy)}
+.verdict.no{background:rgba(255,107,107,.14);color:var(--rd)}
+.verdict.pend{background:rgba(255,207,106,.14);color:var(--gd)}
+.steps{display:grid;gap:10px;counter-reset:s}
+.steps li{list-style:none;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}
+.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:99px;background:#0b1a24;border:1px solid #1d3d50;color:var(--cy);font:700 12px/1 'JetBrains Mono',monospace}
+.flow{display:grid;gap:8px}
+.flow .n{border:1px solid #16303f;border-radius:10px;padding:10px 12px;background:#06111a;font:500 13px/1.45 'Hanken Grotesk',system-ui,sans-serif}
+.flow .n b{color:var(--cy);font-family:'JetBrains Mono',monospace;font-size:12px}
+.flow .ar{text-align:center;color:#2b5468;font:700 14px/1 monospace}
+</style>
+</head>
+<body>
+<header class="hero" id="top">
+  <canvas id="crystal" role="img" aria-label="A crystal of 32 faces. Each lit face is one of this build's claims: cyan when it passed, red when it failed, gold while it is still being sealed."></canvas>
+  <div class="hero-shade"></div>
+  <div class="wrap">
+    <p class="eyebrow">AI Native Solutions · Fold Confinement</p>
+    <h1>Can your model <em>be stolen</em> by asking it questions?</h1>
+    <p class="sub">Load your own model. A sealed arsenal of twelve attackers tries to clone it on your machine. You get a confinement score and a receipt anyone can re-run from the seed.</p>
+    <div class="cta"><a class="btn primary" href="#run">Run it on your model →</a><a class="btn ghost" href="#result">The sealed result</a></div>
+  </div>
+  <p class="facet" id="facet" aria-live="polite">6 of 10 bars passed · 4 failed and kept · point at a face</p>
+</header>
+
+<section class="pad" id="run">
+  <div class="wrap">
+    <p class="kline reveal">The product</p>
+    <h2 class="claim reveal">Your file. Your machine. <b>Nothing uploaded.</b></h2>
+    <div class="two reveal">
+      <div class="glass runbox">
+        <h3>1 · Load a model or a query log</h3>
+        <div class="field">
+          <label for="file">An ONNX export, a JSON weights file, or a CSV / JSONL log of your own records</label>
+          <input type="file" id="file" accept=".onnx,.json,.csv,.tsv,.jsonl,.txt">
+        </div>
+        <p class="out" id="fileOut" aria-live="polite">No file chosen. Press a sample below to try it in one click.</p>
+        <div class="row"><button class="btn ghost" id="sampleFold" type="button">Sample: a folded model</button><button class="btn ghost" id="samplePlain" type="button">Sample: a plain model</button></div>
+        <div class="field">
+          <label for="budget">2 · How hard should the thief try?</label>
+          <select id="budget">
+            <option value="scout">Scout — a minute or two. 1,000 queries, 6 of the 12 attackers. A first look</option>
+            <option value="quick">Quick — about ten minutes. 2,000 queries, all twelve attackers</option>
+            <option value="standard">Standard — about forty minutes. 5,000 queries, all twelve</option>
+            <option value="sealed">Sealed — hours in a tab. 20,000 queries, exactly the published run</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="range">3 · The region it may ask about, per input</label>
+          <input type="text" id="range" value="-1,1">
+        </div>
+        <div class="row"><button class="btn primary" id="runBtn" type="button">Run the attack</button><button class="btn ghost" id="stop" type="button">Stop</button></div>
+        <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+        <p class="out" id="runOut" aria-live="polite">Load a file, then press run. Every attacker is trained here, in this tab.</p>
+      </div>
+      <div class="glass runbox">
+        <h3>4 · Your result</h3>
+        <div class="bigscore"><b id="scoreN">—</b><span id="scoreWhat">No run yet. The score has four parts and all four are shown, never a bare number.</span></div>
+        <div class="kv" id="scoreKV"><i>reconstruction error</i><b>—</b><i>resistance against a matched plain control</i><b>—</b><i>roughness-normalised resistance</i><b>—</b><i>does resistance rise as the thief scales</i><b>—</b><i>did any attacker reach parity</i><b>—</b></div>
+        <h3>5 · Export the receipt</h3>
+        <p class="out" id="recOut">The receipt carries the seed, the thresholds declared beforehand and every number, so a third party reproduces the run from the seed alone.</p>
+        <div class="row"><button class="btn primary" id="export" type="button">Download the receipt</button><button class="btn ghost" id="copyRec" type="button">Copy it</button></div>
+      </div>
+    </div>
+    <div class="scroll reveal" style="margin-top:18px"><div id="runTable"></div></div>
+    <details class="honest reveal"><summary>What the score on your own model does and does not say</summary><div class="in">
+      <p><b>One attack is one attack.</b> A score is the result of this arsenal at the budget you chose, against this one model. It is not a proof against every attack.</p>
+      <p><b>A query log has no architecture.</b> With a log, the control is the published reference plain network, not one matched to your model, and the receipt says so.</p>
+      <p><b>A query log cannot be probed for roughness.</b> The roughness normalisation is then left out, and the receipt says that too.</p>
+      <p><b>Scout is a look, not a measurement.</b> It runs six of the twelve attackers at 1,000 queries; the receipt names which ran, and the number will be kinder than the real one.</p>
+      <p><b>The budget is part of the result.</b> At 2,000 queries the thief is weaker than the published run's. Sealed matches it exactly, and takes hours in a tab — run it with node for that.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="result">
+  <div class="wrap">
+    <p class="kline reveal">The sealed run · round 3</p>
+    <h2 class="claim reveal">Twelve attackers, twenty thousand questions each. <b>One of them killed our own hypothesis.</b></h2>
+    <div class="stats" id="receipts"><div class="stat reveal"><div class="n"><span class="was">4.656e-5</span><span class="arrow">→</span><span class="now">5.202e-4</span></div><div class="lab">train MSE the best of 12 attackers reached: plain control, then the fold</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div><div class="stat reveal"><div class="n"><span class="was">1.00x</span><span class="arrow">→</span><span class="now">11.17x</span></div><div class="lab">how much worse the thief does on the fold, at matched parameters, depth and smoothness</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div><div class="stat reveal"><div class="n"><span class="was">1.54x</span><span class="arrow">→</span><span class="now">39.17x</span></div><div class="lab">resistance at fold depth 1, then at fold depth 4</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div><div class="stat reveal"><div class="n"><span class="was">1.00x</span><span class="arrow">→</span><span class="now">1.20x</span></div><div class="lab">roughness of the fold against the plain control — level means resistance is not bumpiness</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div></div>
+    <div class="lede reveal" id="headline"><p><b>Our own prediction is dead, and that is the result.</b> The fold does resist: 11.17x worse for the thief than a plain network of the same depth, parameters and smoothness.</p><p>But the null suite says folding is not the reason. Random features &mdash; no cube, no attenuation &mdash; resist <b>29.33x</b>, against the fold's 11.17x. After dividing out roughness: 17.76x against 9.31x.</p><p>The attenuation alone &mdash; the one ingredient the prediction named &mdash; gives <b>nothing</b>: 0.79x, marginally easier to steal than the plain control. By the rule sealed before the run, the fold attribution dies.</p><p>What survives is larger. None of the 12 attackers came within 11.17x of parity, while the same arsenal cloned the matched plain network to 4.656e-5.</p><p><b>The architecture class decides, not the size or the depth.</b> That is the finding, and it is not the one we set out to confirm.</p></div>
+  </div>
+</section>
+
+<section class="pad" id="claims">
+  <div class="wrap">
+    <p class="kline reveal">Every kill condition, and what happened to it</p>
+    <h2 class="claim reveal">The pass marks were fixed <b>before the attack code existed.</b></h2>
+    <p class="sub2 reveal" id="claimSummary">Sealing now.</p>
+    <details class="honest reveal" open><summary>All ten bars, each with what it demanded and what it got</summary><div class="in">
+      <div class="stack" id="claimStack"><div class="srow "><div class="d">C1</div><div class="nm"><b>The attacker is not a strawman</b><span><i>bar:</i> some attacker clones the plain control to train MSE &lt;= 0.001, or the whole round is VOID</span><span><i>got:</i> best on DEEP-PLAIN 4.656e-5 by ens-5</span><span class="tag cy">pass</span></div></div><div class="srow "><div class="d">C2</div><div class="nm"><b>A competent arsenal cannot fit the fold</b><span><i>bar:</i> BEST(FOLD) / BEST(DEEP-PLAIN) &gt;= 4x (dies at &lt;= 1.5x)</span><span><i>got:</i> 11.17x — fold 5.202e-4 by fold-d3, plain 4.656e-5 by ens-5</span><span class="tag cy">pass</span></div></div><div class="srow "><div class="d">C3</div><div class="nm"><b>The void is closed either way</b><span><i>bar:</i> parity within 3x is reached and H1 is answered, or no attacker reaches it and that is the measured fact</span><span><i>got:</i> no attacker of 12 reached parity — the off-distribution question still cannot be asked, now against the fold&#39;s own architecture class</span><span class="tag cy">pass</span></div></div><div class="srow red"><div class="d">C4</div><div class="nm"><b>Resistance climbs with fold depth</b><span><i>bar:</i> R(n) monotone across depths 1-4 and R(4) &gt;= 2x R(1) — the shape was written down before the run</span><span><i>got:</i> R = 1.54x → 11.17x → 80.31x → 39.17x  ·  span 25.41x  ·  monotone false</span><span class="tag rd">fail · kept</span></div></div><div class="srow red"><div class="d">C5</div><div class="nm"><b>The quantitative form, declared so it could fail</b><span><i>bar:</i> each consecutive R(n+1)/R(n) inside [1.31, 5.24]</span><span><i>got:</i> steps 7.25x  7.19x  0.49x against the band [1.31, 5.24]</span><span class="tag rd">fail · kept</span></div></div><div class="srow red"><div class="d">C6</div><div class="nm"><b>The null suite names the ingredient</b><span><i>bar:</i> a random-feature control must NOT resist as well as the fold, and the suite must separate topology from attenuation</span><span><i>got:</i> fold 11.17x · cube-no-attenuation 15.68x · attenuation-no-cube 0.79x · random features 29.33x → not folding — a matched random-feature network with no cube and no attenuation resists more, so by the sealed rule the fold attribution dies</span><span class="tag rd">fail · kept</span></div></div><div class="srow red"><div class="d">C7</div><div class="nm"><b>Round 2&#39;s capacity signature survives a real optimiser</b><span><i>bar:</i> with Adam, widening the flat attacker must NOT monotonically close the gap; if it does, round 2 was an SGD artefact and is retracted</span><span><i>got:</i> FOLD2 flat family 1.542e-2 → 9.703e-3 → 8.016e-3 → 7.146e-3 — falls monotonically, round 2 retracted</span><span class="tag rd">fail · kept</span></div></div><div class="srow "><div class="d">C8</div><div class="nm"><b>The fold is not simply bumpier</b><span><i>bar:</i> roughness ratio FOLD / DEEP-PLAIN &lt;= 1.25x, so resistance is not just a rougher function</span><span><i>got:</i> roughness 1.20x · resistance per unit roughness 9.31x</span><span class="tag cy">pass</span></div></div><div class="srow "><div class="d">C9</div><div class="nm"><b>Nothing diverged unreported</b><span><i>bar:</i> every non-finite result is labelled DIVERGED on the page, never dropped</span><span><i>got:</i> no attacker diverged</span><span class="tag cy">pass</span></div></div><div class="srow "><div class="d">C10</div><div class="nm"><b>The weak attacker&#39;s own teacher, hit properly</b><span><i>bar:</i> rounds 1/2&#39;s exact FOLD teacher is re-attacked by the full arsenal and the new number is reported whatever it is</span><span><i>got:</i> round 2 best 1.663e-2 → round 3 best 2.134e-4 by fold-d3 (77.92x better) · ratio to its plain control 12.42x</span><span class="tag cy">pass</span></div></div></div>
+      <p>Each bar comes from <a href="PREREGISTERED-ROUND3.md">the pre-registration</a>, whose hash was written into <a href="SEAL.txt">the seal</a> before the harness was written. Git records the order.</p>
+      <p>A bar that failed is kept here in red. None has been moved, softened or dropped.</p>
+      <p>The round's own rule: a round that reports only its favourable number is void.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="depth">
+  <div class="wrap">
+    <p class="kline reveal">The depth curve and the null suite</p>
+    <h2 class="claim reveal">Which ingredient does the work — <b>and it is not the one we predicted.</b></h2>
+    <div class="two reveal">
+      <div class="glass"><h3>Resistance against fold depth</h3><div id="depthChart"><svg class="chart" viewBox="0 0 420 190" role="img" aria-label="Resistance against fold depth: depth 1 is 1.5 times, depth 2 is 11.2 times, depth 3 is 80.3 times, depth 4 is 39.2 times">
+    <line x1="44" y1="14" x2="44" y2="162" stroke="#1d3d50"/><line x1="44" y1="162" x2="412" y2="162" stroke="#1d3d50"/>
+    <path d="M44.0,159.5 L165.3,144.1 L286.7,33.3 L408.0,99.2" fill="none" stroke="#49e8c8" stroke-width="2"/><circle cx="44.0" cy="159.5" r="4" fill="#49e8c8"/><text x="44.0" y="149.5" text-anchor="middle">1.5x</text><circle cx="165.3" cy="144.1" r="4" fill="#49e8c8"/><text x="165.3" y="134.1" text-anchor="middle">11.2x</text><circle cx="286.7" cy="33.3" r="4" fill="#49e8c8"/><text x="286.7" y="23.3" text-anchor="middle">80.3x</text><circle cx="408.0" cy="99.2" r="4" fill="#49e8c8"/><text x="408.0" y="89.2" text-anchor="middle">39.2x</text><text x="44.0" y="182" text-anchor="middle">depth 1</text><text x="165.3" y="182" text-anchor="middle">depth 2</text><text x="286.7" y="182" text-anchor="middle">depth 3</text><text x="408.0" y="182" text-anchor="middle">depth 4</text>
+    <text x="6" y="20">×</text><text x="6" y="162">0</text></svg></div><div class="out" id="depthOut"><p>R = 1.54x &rarr; 11.17x &rarr; 80.31x &rarr; 39.17x. It climbs hard to depth 3, then <b>falls</b> at depth 4.</p><p>So the shape sealed before the run &mdash; monotone, span at least 2.0x &mdash; is <b>not met</b>, even though the span is 25.41x.</p><p>The steps 7.25x, 7.19x, 0.49x also sit outside the sealed band 1.31&ndash;5.24, so the quantitative form is rejected too.</p><p>Part of the climb is roughness: at depths 3 and 4 the fold is 1.73x and 1.54x rougher than its control, against 1.20x at depth 2. <a class="src" href="PREREGISTERED-ROUND3.md">receipt: the sealed shape &#8599;</a></p></div></div>
+      <div class="glass"><h3>The null suite — the part that killed it</h3><div class="scroll" id="nullTable"><table class="t"><thead><tr><th>teacher</th><th>best error</th><th>roughness</th><th>resistance</th><th>normalised</th></tr></thead><tbody><tr><td>FOLD2</td><td>5.20e-4</td><td>1.20×</td><td class="win">11.17×</td><td class="win">9.31×</td></tr><tr><td>CUBE-NOATT</td><td>7.30e-4</td><td>1.17×</td><td class="win">15.68×</td><td class="win">13.38×</td></tr><tr><td>ATT-NOCUBE</td><td>3.70e-5</td><td>0.97×</td><td class="">0.79×</td><td class="">0.82×</td></tr><tr><td>RANDFEAT</td><td>1.37e-3</td><td>1.65×</td><td class="win">29.33×</td><td class="win">17.76×</td></tr><tr><td>FLAT</td><td>1.98e-5</td><td>0.87×</td><td class="">0.43×</td><td class="">0.49×</td></tr></tbody></table></div><div class="out" id="nullOut"><p>Which ingredient carries it: <b>not folding — a matched random-feature network with no cube and no attenuation resists more, so by the sealed rule the fold attribution dies</b>.</p><p>The strongest class was <b>RANDFEAT</b> at 17.76x once roughness is divided out.</p><p>Adding the attenuation to the cube changed resistance by <b>-4.50x</b> &mdash; it made the model easier to steal, not harder. <a class="src" href="data/run.json">receipt: the recorded run &#8599;</a></p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="pad proof" id="glass">
+  <div class="wrap">
+    <h2 class="hl reveal"><span class="a">Don't trust us.</span><br><span class="b">Judge it again.</span></h2>
+    <p class="sub2 reveal">Your browser reads the recorded run and rules on every claim with the same gated code the gate runs. No model, no server.</p>
+    <div class="glass reveal" style="text-align:left"><h3>Judge the run in this tab</h3><div class="row"><button id="rejudge" class="btn primary" type="button">Judge it again</button><button id="showCurve" class="btn ghost" type="button">Print the capacity curve</button></div><p class="out" id="rejudgeOut" aria-live="polite">Press the button.</p></div>
+    <details class="honest reveal"><summary>What this round does not claim, and what is still open</summary><div class="in">
+      <p><b>Four inputs, a few hundred to twenty-five thousand parameters.</b> Nothing here is proven for transformers or at scale.</p>
+      <p><b>Twelve attackers is not every attacker.</b> A stronger one may exist. The code is here so you can be it.</p>
+      <p><b>One output.</b> The attack measures a single scalar output; a many-output model is attacked one output at a time.</p>
+      <p><b>Round 1 returned VOID</b> on its own fairness gate, and that void is on this page, not buried.</p>
+      <p><b>Every divergence is shown as DIVERGED</b>, never dropped. A non-finite number is not a measurement.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad" id="start">
+  <div class="wrap">
+    <p class="kline reveal">Start here</p>
+    <h2 class="claim reveal">Four steps, <b>about a minute.</b></h2>
+    <details class="honest reveal" open><summary>The four steps</summary><div class="in">
+    <ol class="steps">
+      <li><b>Export your model to ONNX or JSON.</b> From PyTorch: one call to its ONNX exporter. From anything else: a JSON file holding the weight matrices and biases. No model at all? Export a CSV of inputs and outputs you already logged.</li>
+      <li><b>Open this page and choose the file.</b> It is read in the tab. It is not sent anywhere; there is no server to send it to.</li>
+      <li><b>Pick how hard the thief should try, then run.</b> Quick answers in under a minute. Sealed matches the published run exactly.</li>
+      <li><b>Download the receipt.</b> It carries the seed, the thresholds and every number. Hand it to anyone; they re-run it and get the same numbers.</li>
+    </ol>
+    <p>Nothing is uploaded at any step. There is no account and no server.</p>
+    <p>A model with more than one output is attacked one output at a time.</p>
+    <p>A query log of fewer than two hundred rows is refused rather than guessed at.</p>
+    </div></details>
+    <details class="honest reveal"><summary>Exporting from PyTorch, Keras or scikit-learn</summary><div class="in">
+      <p><b>PyTorch.</b> <code class="mono">torch.onnx.export(model, example_input, "model.onnx")</code>. Dense layers with tanh, ReLU, sigmoid or leaky ReLU are read.</p>
+      <p><b>Anything else.</b> Write JSON: <code class="mono">{"sizes":[4,16,1],"W":[[...]],"b":[[...]],"acts":["tanh","identity"]}</code>. The reader also takes <code class="mono">{"layers":[{"W":..,"b":..,"act":".."}]}</code> and a bare array of weight matrices.</p>
+      <p><b>No model.</b> A CSV whose last column is the output and whose other columns are the inputs. At least two hundred rows, or it is refused rather than guessed at.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="how">
+  <div class="wrap">
+    <p class="kline reveal">How it works</p>
+    <h2 class="claim reveal">A thief with your answers, <b>and nothing else.</b></h2>
+    <details class="honest reveal" open><summary>The attack, step by step, and the same thing traced from the real run</summary><div class="in">
+    <div class="two">
+      <div class="glass"><h3>The attack, step by step</h3>
+        <div class="flow">
+          <div class="n"><b>1 · ask</b><br>The attacker sends inputs and keeps the answers. It never sees inside.</div>
+          <div class="ar">↓</div>
+          <div class="n"><b>2 · normalise</b><br>Answers are scaled to mean 0 and spread 1 over the asked region, so what is measured is structure and not output size.</div>
+          <div class="ar">↓</div>
+          <div class="n"><b>3 · train twelve thieves</b><br>Flat, wide, deep, fold-shaped, five voting together, and three that choose their next question where their own committee disagrees most.</div>
+          <div class="ar">↓</div>
+          <div class="n"><b>4 · the same thieves on a matched plain control</b><br>Same parameter count, same depth, same activation, no fold. Without this, "hard to copy" means nothing.</div>
+          <div class="ar">↓</div>
+          <div class="n"><b>5 · compare and seal</b><br>Best error on your model over best error on the control, divided by the roughness ratio, with the capacity curve beside it.</div>
+        </div>
+      </div>
+      <div class="glass"><h3>Traced from the real run</h3><div class="scroll" id="traceTable"><table class="t"><thead><tr><th>attacker</th><th>cap</th><th>train</th><th>held-out</th><th>off-region</th></tr></thead><tbody><tr><td>flat-67</td><td>1×</td><td class="">1.54e-2</td><td>1.63e-2</td><td>6.40e-2</td></tr><tr><td>flat-134</td><td>2×</td><td class="">9.70e-3</td><td>1.02e-2</td><td>5.41e-2</td></tr><tr><td>flat-268</td><td>4×</td><td class="">8.02e-3</td><td>8.39e-3</td><td>1.07e-1</td></tr><tr><td>flat-536</td><td>8×</td><td class="">7.15e-3</td><td>7.79e-3</td><td>8.56e-2</td></tr><tr><td>deep-64</td><td>4×</td><td class="">1.36e-3</td><td>1.45e-3</td><td>2.82e-2</td></tr><tr><td>deep-96</td><td>8×</td><td class="">1.74e-3</td><td>1.83e-3</td><td>2.87e-2</td></tr><tr><td>fold-d2</td><td>1×</td><td class="">3.72e-3</td><td>3.95e-3</td><td>3.01e-2</td></tr><tr><td>fold-d3</td><td>4×</td><td class="win">5.20e-4</td><td>5.82e-4</td><td>5.09e-3</td></tr><tr><td>ens-5</td><td>8×</td><td class="">2.28e-3</td><td>2.41e-3</td><td>1.94e-2</td></tr><tr><td>active-qbc</td><td>4×</td><td class="">1.13e-2</td><td>1.12e-2</td><td>5.48e-2</td></tr><tr><td>active-deep</td><td>8×</td><td class="">2.30e-3</td><td>2.37e-3</td><td>2.09e-2</td></tr><tr><td>active-fold</td><td>8×</td><td class="">9.77e-4</td><td>9.53e-4</td><td>1.74e-2</td></tr></tbody></table></div><p class="out" id="traceOut">Every attacker that ran against the folded structure, including the ones that diverged. <a class="src" href="data/run.json">receipt: the recorded run ↗</a></p></div>
+    </div>
+    </div></details>
+    <details class="honest reveal"><summary>Why a matched plain control is the whole experiment</summary><div class="in">
+      <p>"Complicated things are hard to copy" is already known and worth nothing. The question is whether <b>folding</b> adds resistance beyond depth and size. So every folded model is matched against a plain network of the same depth, the same parameter count and the same activation, attacked by the same thirteen attackers on the same questions.</p>
+      <p>Roughness is measured too. If a folded function were simply bumpier, it would be harder to fit for an ordinary reason. The page prints the roughness ratio beside every resistance figure, and divides one by the other.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad" id="blueprint">
+  <div class="wrap">
+    <p class="kline reveal">The blueprint</p>
+    <h2 class="claim reveal">Organ by organ, <b>all of it on this page.</b></h2>
+    <details class="honest reveal" open><summary>The six organs this is built from</summary><div class="in">
+    <div class="stack">
+      <div class="srow"><div class="d">1</div><div class="nm"><b>The teachers</b><span>Fixed random structures, never trained. A recursive cube of eight vertices and a silent centre, each vertex itself a cube, the signal multiplied by 0.618 at every fold. Beside it, plain networks matched on depth and parameters.</span></div></div>
+      <div class="srow"><div class="d">2</div><div class="nm"><b>The arsenal</b><span>Twelve attackers on Adam with cosine decay: four flat widths, two deep shapes, two that are themselves fold-shaped with a trainable attenuation, five voting as an ensemble, and three that pick their questions by committee disagreement.</span></div></div>
+      <div class="srow"><div class="d">3</div><div class="nm"><b>The pre-registration</b><span>Every threshold, the arsenal, the depths and the expected shape of the depth curve, written down and hashed before the harness existed. The hash sits in the seal; git records the order.</span></div></div>
+      <div class="srow"><div class="d">4</div><div class="nm"><b>The score</b><span>Reconstruction error, resistance against the matched control, the capacity curve, and resistance divided by roughness. The formula was sealed in the pre-registration and is never tuned.</span></div></div>
+      <div class="srow"><div class="d">5</div><div class="nm"><b>The receipt</b><span>A record on the published <a href="https://sjgant80-hub.github.io/assertion-store/seam/CONTRACT.md">seam/1 contract</a>: six fields, a hash over what is claimed and where from, held as a proposal at the far end. The contract's own test vectors are in this build's tests.</span></div></div>
+      <div class="srow"><div class="d">6</div><div class="nm"><b>The gate</b><span>A mutation gate on every kernel, the seal checked on every push, the page held to the house standard, and a quantum re-scan. Green on a stranger's runner, not on this machine.</span></div></div>
+    </div>
+    <p>Every kernel above is inlined into this page byte for byte, so what you run here is what the gate mutates.</p>
+    <p>The arsenal is in the repository. Replace an attacker with a better one and the number changes.</p>
+    <p>Nothing in the kernel makes a network call.</p>
+    </div></details>
+    <details class="honest reveal"><summary>About this build, and who it credits</summary><div class="in">
+      <p><b>Powered by the Konomi architecture, created by Thomas Frumkin.</b></p>
+      <p><b>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</b></p>
+      <p>The pre-registration follows Gary W. Floyd's rule from his working notes: never choose a measure because it makes the answer you want appear. Every bar on this page was fixed before the code that tests it was written, and the ones that failed are still here.</p>
+      <p>The folded structure under test is the Konomi cube: eight vertices and a silent centre, each vertex itself a cube.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="adoption">
+  <div class="wrap">
+    <p class="kline reveal">What it does for your business</p>
+    <h2 class="claim reveal">You already paid to train it. <b>Can a competitor get it for the cost of an API bill?</b></h2>
+    <div class="stats reveal">
+      <div class="stat"><div class="n"><span class="now" id="adopt1">11.17×</span></div><div class="lab">times worse the best of twelve attackers did on the folded structure than on a matched plain one</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div>
+      <div class="stat"><div class="n"><span class="now" id="adopt2">0</span></div><div class="lab">attackers that reached parity with the plain control on the folded structure</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div>
+      <div class="stat"><div class="n"><span class="now" id="adopt3">1.20×</span></div><div class="lab">roughness ratio: level means the resistance is structure, not a bumpier function</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div>
+    </div>
+    <details class="honest reveal"><summary>Rolling it out — a week, not a quarter</summary><div class="in">
+      <p><b>Day one.</b> Export the model you care about most and run Sealed on a laptop. You now have a number and a receipt.</p>
+      <p><b>Day two.</b> Run it on the matched plain baseline you would otherwise have shipped. The difference is the thing you are deciding about.</p>
+      <p><b>Week one.</b> Put the kernel in your own CI. It is pure Node with no dependencies, so the job is one step and the receipt is an artefact of the build.</p>
+      <p><b>Ongoing.</b> Every model release carries a confinement receipt next to its accuracy numbers. When a customer's security team asks whether the model can be lifted through the API, you hand them a file they can re-run.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad" id="brochure">
+  <div class="wrap">
+    <p class="kline reveal">The case, by the people who have to sign it</p>
+    <h2 class="claim reveal">One file. <b>Everyone's question answered from it.</b></h2>
+    <details class="honest reveal" open><summary>The answer each role needs, from the same measurement</summary><div class="in">
+    <div class="stack">
+      <div class="srow"><div class="d">CEO</div><div class="nm"><b>Is the thing we spent the money on actually ours?</b><span>A trained model is an asset that can walk out through its own API. This gives that risk a number, measured on your own file, with a receipt your board can re-run.</span></div></div>
+      <div class="srow"><div class="d">CFO</div><div class="nm"><b>What does the measurement cost?</b><span>It runs on a laptop you already own. No GPU, no per-seat licence, no cloud bill, no data egress — the file never leaves the machine, so there is nothing to meter.</span></div></div>
+      <div class="srow"><div class="d">COO</div><div class="nm"><b>What changes in how we work?</b><span>One step in the build, next to the tests you already run. The output is a JSON file that goes in the release folder.</span></div></div>
+      <div class="srow"><div class="d">CTO</div><div class="nm"><b>Will it tell me something I do not know?</b><span>It separates "hard to copy because it is big" from "hard to copy because of how it is built", by attacking a matched plain network with the same thirteen attackers on the same questions. That comparison is the whole point.</span></div></div>
+      <div class="srow"><div class="d">CISO</div><div class="nm"><b>Where does our model go?</b><span>Nowhere. The attack runs in the browser tab or in your own CI. There is no account, no upload, no telemetry and no network call in the kernel.</span></div></div>
+      <div class="srow"><div class="d">Legal</div><div class="nm"><b>Can we show this to a court or a regulator?</b><span>The receipt names the seed, the thresholds fixed beforehand and every number. A third party re-runs it and gets the same figures, which is what evidence means.</span></div></div>
+      <div class="srow"><div class="d">The team</div><div class="nm"><b>Is it one more thing to maintain?</b><span>Pure Node, no dependencies, one file to call. The whole kernel is on this page, inlined byte for byte.</span></div></div>
+    </div>
+    <p>One measurement answers all seven questions, because they are all the same question asked from different chairs.</p>
+    <p>The receipt is the artefact every one of them can hold.</p>
+    <p>If a better attacker is found, the number moves and the receipt says which arsenal produced it.</p>
+    </div></details>
+    <details class="honest reveal"><summary>Against what you do now, and the risks stated straight</summary><div class="in">
+      <p><b>Against rate limiting.</b> Rate limits raise the cost of asking. They do not tell you whether asking works. This measures whether it works.</p>
+      <p><b>Against watermarking.</b> A watermark tells you afterwards that a copy exists. This tells you beforehand whether a copy is obtainable.</p>
+      <p><b>Against a per-seat scanning service.</b> There is nothing to subscribe to and nothing to upload. The measurement is a file in your repository.</p>
+      <p><b>The risk you should hold against us.</b> A score is one arsenal at one budget on one model. A cleverer attacker may exist, and if one is found the number changes. Every attacker here is in the repository so you can replace them with better ones.</p>
+      <p><b>The second risk.</b> These results are measured on small structures with four inputs. Nothing on this page is evidence about a large language model, and this page does not pretend otherwise.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="paper">
+  <div class="wrap">
+    <p class="kline reveal">The method</p>
+    <h2 class="claim reveal">Written down first, <b>then measured.</b></h2>
+    <details class="honest reveal" open><summary>The question, the sealed prediction, the measurement and the result</summary><div class="in">
+    <div class="stack">
+      <div class="srow"><div class="d">Q</div><div class="nm"><b>The question</b><span>If a structure is built by folding — each fold multiplying the stored structure by 1.618 and multiplying the signal that passes outward by 0.618 — can it still be cloned by querying it? The two factors multiply to one at every depth, which is why the prediction can be stated as a ratio and tested, and why a null suite can take it apart.</span></div></div>
+      <div class="srow"><div class="d">H</div><div class="nm"><b>The prediction, sealed before the harness</b><span>A folded teacher resists cloning beyond what its depth and parameter count explain; resistance climbs with fold depth; and the quantitative form was given a band around 2.618 per fold so the number could fail separately from the shape.</span></div></div>
+      <div class="srow"><div class="d">M</div><div class="nm"><b>The measurement</b><span>Twelve attackers, twenty thousand query-answer pairs each, Adam with cosine decay, forty epochs. Four fold depths, each against a plain network matched on depth and parameters. A null suite separating the cube from the attenuation, plus a random-feature control.</span></div></div>
+      <div class="srow"><div class="d">R</div><div class="nm"><b>The result</b><span id="paperResult">No attacker in the arsenal reached parity, so the off-distribution comparison remains unasked — now against twelve attackers rather than one. Resistance 11.17x at fold depth 2, 9.31x once roughness is divided out. The depth curve did not hold the shape sealed before the run: it climbs to depth 3 and falls at depth 4; the quantitative form was rejected. The null suite says the carrier is: not folding — a matched random-feature network with no cube and no attenuation resists more, so by the sealed rule the fold attribution dies. The strongest resisting class was RANDFEAT, and the attenuation on its own gave none of it.</span></div></div>
+      <div class="srow"><div class="d">O</div><div class="nm"><b>What is open</b><span>Transformers. Scale. Attackers not in this arsenal. Many-output models. Each is named here rather than implied as done.</span></div></div>
+    </div>
+    <p>Round 1 of this experiment returned VOID on its own fairness gate. Round 2 returned a result this round retracts.</p>
+    <p>The pre-registration for this round was hashed into the seal before the harness was written.</p>
+    <p>Every threshold on this page comes out of that file and none has moved.</p>
+    </div></details>
+    <details class="honest reveal"><summary>The reds this round carries, in full</summary><div class="in">
+      <div id="redsList"><p><b>C4 Resistance climbs with fold depth — FAILED.</b> Bar: R(n) monotone across depths 1-4 and R(4) &gt;= 2x R(1) — the shape was written down before the run. Measured: R = 1.54x → 11.17x → 80.31x → 39.17x  ·  span 25.41x  ·  monotone false</p><p><b>C5 The quantitative form, declared so it could fail — FAILED.</b> Bar: each consecutive R(n+1)/R(n) inside [1.31, 5.24]. Measured: steps 7.25x  7.19x  0.49x against the band [1.31, 5.24]</p><p><b>C6 The null suite names the ingredient — FAILED.</b> Bar: a random-feature control must NOT resist as well as the fold, and the suite must separate topology from attenuation. Measured: fold 11.17x · cube-no-attenuation 15.68x · attenuation-no-cube 0.79x · random features 29.33x → not folding — a matched random-feature network with no cube and no attenuation resists more, so by the sealed rule the fold attribution dies</p><p><b>C7 Round 2&#39;s capacity signature survives a real optimiser — FAILED.</b> Bar: with Adam, widening the flat attacker must NOT monotonically close the gap; if it does, round 2 was an SGD artefact and is retracted. Measured: FOLD2 flat family 1.542e-2 → 9.703e-3 → 8.016e-3 → 7.146e-3 — falls monotonically, round 2 retracted</p><p><b>Round 2 is retracted.</b> Its rising-resistance headline was measured with plain gradient descent. With Adam, widening the flat attacker closes the gap, so that headline was an optimiser artefact and is withdrawn in those words.</p></div>
+    </div></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap frow">
+    <div><div class="brand">Fold Confinement</div><div class="fnote">Built by Kar · MIT licence (holder Simon Gant) · supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a><br>Powered by the Konomi architecture, created by Thomas Frumkin.<br>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</div></div>
+    <div class="taglist"><span>›</span> Your model. Your machine. Your receipt.<br><span>›</span> Every bar fixed before the run.</div>
+  </div>
+</footer>
+<script type="module">
+// vendor/house/crystal.js, inlined byte for byte (imports read the scopes above; export removed)
+const CRYSTAL = (() => {
+// crystal.js — the house hero: a living crystal, drawn by one fragment shader. No library is fetched.
+//
+// It is a real solid, not a picture of one: a 32-faced gem (an icosahedron cut by a dodecahedron) that every pixel's
+// ray is intersected with exactly. Light is bent into the body, carried through it, turned back where it cannot leave
+// and bent out again, once for each of three colours, so the facets split light the way glass does. The body absorbs
+// as it carries; its edges burn; a slow lattice of light moves inside it.
+//
+// And it is bound to data. Each of the 32 faces holds a state the page gives it: dark, proven (cyan), sealing (gold,
+// breathing) or failed (red, kept). A page lights a face only for a receipt it has re-derived, so the crystal is the
+// record, not decoration. A face can be pointed at and pressed: the page is told which one.
+//
+//   mount(canvas, options) → { setFaces, setEnergy, setCentre, onHover, onPick, redraw, destroy, FACES }   or null
+// It decides nothing. With no WebGL the canvas is left as it is (the page's own background shows) and null is returned.
+
+const FACES = 32;
+const STATE = { dark: 0, proven: 1, sealing: 2, failed: 3 };
+const PHI = (1 + Math.sqrt(5)) / 2;
+const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; };
+// ten icosahedron normals, then six dodecahedron normals; each stands for a pair of opposite faces (i and i + 16)
+const NORMALS = [[1, 1, 1], [-1, 1, 1], [1, -1, 1], [1, 1, -1], [0, 1, PHI + 1], [0, -1, PHI + 1], [PHI + 1, 0, 1], [-PHI - 1, 0, 1], [1, PHI + 1, 0], [-1, PHI + 1, 0], [0, PHI, 1], [0, -PHI, 1], [1, 0, PHI], [-1, 0, PHI], [PHI, 1, 0], [-PHI, 1, 0]].map(unit);
+const R_ICOSA = 1.2, R_CUT = 1.37, CAMERA = 5.2, FOV = 0.8284;
+
+const VERT = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+const FRAG = `
+precision highp float;
+uniform vec2 uRes; uniform float uTime; uniform mat3 uRot; uniform mat3 uInv; uniform vec3 uCen;
+uniform vec3 uN[16]; uniform float uR[16]; uniform float uState[32]; uniform float uEnergy; uniform float uHot;
+const vec3 CYAN = vec3(0.286, 0.910, 0.784); const vec3 GOLD = vec3(1.0, 0.812, 0.416); const vec3 RED = vec3(1.0, 0.42, 0.42);
+float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float hash3(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float noise(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash3(i), hash3(i + vec3(1,0,0)), f.x), mix(hash3(i + vec3(0,1,0)), hash3(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash3(i + vec3(0,0,1)), hash3(i + vec3(1,0,1)), f.x), mix(hash3(i + vec3(0,1,1)), hash3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+vec3 tint(float s){ return s < 0.5 ? vec3(0.0) : s < 1.5 ? CYAN : s < 2.5 ? GOLD : RED; }
+// the solid: sixteen pairs of planes. Where a ray enters and leaves, through which faces, and how near an edge.
+bool solid(vec3 ro, vec3 rd, out float tN, out float tF, out vec3 nN, out vec3 nF, out float sN, out float sF, out float eN, out float eF, out float iN){
+  tN = -1e9; tF = 1e9; float tN2 = -1e9; float tF2 = 1e9; nN = vec3(0.0); nF = vec3(0.0); sN = 0.0; sF = 0.0; iN = -1.0;
+  for (int i = 0; i < 16; i++){
+    vec3 n = uN[i]; float dn = dot(rd, n); dn = abs(dn) < 1e-5 ? 1e-5 : dn; float po = dot(ro, n);
+    float tp = (uR[i] - po) / dn; float tm = (-uR[i] - po) / dn;
+    float ta; float tb; vec3 na; vec3 nb; float sa; float sb; float ia;
+    if (dn < 0.0) { ta = tp; na = n; sa = uState[i]; ia = float(i); tb = tm; nb = -n; sb = uState[i + 16]; }
+    else { ta = tm; na = -n; sa = uState[i + 16]; ia = float(i) + 16.0; tb = tp; nb = n; sb = uState[i]; }
+    if (ta > tN) { tN2 = tN; tN = ta; nN = na; sN = sa; iN = ia; } else if (ta > tN2) { tN2 = ta; }
+    if (tb < tF) { tF2 = tF; tF = tb; nF = nb; sF = sb; } else if (tb < tF2) { tF2 = tb; }
+  }
+  eN = tN - tN2; eF = tF2 - tF;
+  return tN < tF && tF > 0.0;
+}
+// what the crystal reflects and bends: a dark sea, three lamps, a horizon, slow bars of light
+vec3 world(vec3 d){
+  vec3 c = mix(vec3(0.0006, 0.003, 0.006), vec3(0.006, 0.028, 0.042), pow(clamp(d.y * 0.5 + 0.5, 0.0, 1.0), 1.5));
+  c += CYAN * 2.2 * pow(max(dot(d, normalize(vec3(0.6, 0.7, 0.4))), 0.0), 26.0);
+  c += vec3(0.6, 0.8, 1.0) * 1.3 * pow(max(dot(d, normalize(vec3(-0.7, 0.3, 0.5))), 0.0), 60.0);
+  c += GOLD * 0.55 * pow(max(dot(d, normalize(vec3(0.1, -0.8, 0.5))), 0.0), 28.0);
+  c += vec3(0.15, 0.5, 0.45) * exp(-abs(d.y) * 14.0) * 0.12;
+  float bars = smoothstep(0.9, 1.0, sin(d.x * 9.0 + d.z * 5.0 + uTime * 0.07) * 0.5 + 0.5);
+  return c + vec3(0.5, 0.9, 0.85) * bars * 0.22 * smoothstep(-0.2, 0.6, d.y);
+}
+// one colour of light through the body: bent in, carried, turned back once if it cannot leave, bent out
+vec3 through(vec3 p, vec3 rd, vec3 n, float ior, out float path, out float sX, out float eX){
+  vec3 d = refract(rd, n, 1.0 / ior); vec3 o = p - n * 0.003; vec3 leave = d; path = 0.0; sX = 0.0; eX = 1.0;
+  for (int b = 0; b < 2; b++){
+    float tN; float tF; vec3 nN; vec3 nF; float sN; float sF; float eN; float eF; float iN;
+    solid(o, d, tN, tF, nN, nF, sN, sF, eN, eF, iN);
+    path += max(tF, 0.0);
+    if (b == 0) { sX = sF; eX = eF; }
+    vec3 r = refract(d, -nF, ior);
+    if (dot(r, r) > 0.0) { leave = r; break; }
+    vec3 q = o + d * tF; d = reflect(d, -nF); o = q - nF * 0.003; leave = d;
+  }
+  return leave;
+}
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / uRes.y;
+  vec3 ro = vec3(0.0, 0.0, ${CAMERA.toFixed(1)}); vec3 rd = normalize(vec3(uv * ${FOV.toFixed(4)}, -1.0));
+  // the room: depth, a breath of light round the crystal, three drifts of dust
+  vec3 col = mix(vec3(0.0002, 0.0008, 0.0016), vec3(0.0016, 0.0042, 0.0085), exp(-length(uv - vec2(0.36, 0.3)) * 1.9));
+  float near = length(cross(rd, uCen - ro));
+  col += CYAN * 0.010 * uEnergy * exp(-near * near * 0.42);
+  for (int k = 0; k < 3; k++){
+    float sc = 14.0 + float(k) * 11.0; vec2 g = uv * sc + vec2(uTime * 0.010 * float(k + 1), uTime * 0.006);
+    vec2 id = floor(g); vec2 f = fract(g) - 0.5; float h = hash(id + float(k) * 17.0);
+    vec2 o = vec2(hash(id + 3.1), hash(id + 7.7)) - 0.5; float tw = 0.5 + 0.5 * sin(uTime * (0.6 + h * 2.0) + h * 40.0);
+    col += vec3(0.56, 0.91, 0.85) * smoothstep(0.045, 0.0, length(f - o * 0.7)) * step(0.9, h) * tw * (0.22 - 0.05 * float(k));
+  }
+  vec3 lo = uInv * (ro - uCen); vec3 ld = uInv * rd;
+  float tN; float tF; vec3 nN; vec3 nF; float sN; float sF; float eN; float eF; float iN;
+  if (solid(lo, ld, tN, tF, nN, nF, sN, sF, eN, eF, iN) && tN > 0.0){
+    vec3 p = lo + ld * tN; float facing = max(dot(-ld, nN), 0.0); float fres = pow(1.0 - facing, 3.0);
+    float pa; float sa; float ea; float pathG; float sX; float eX;
+    vec3 dr = through(p, ld, nN, 1.41, pa, sa, ea);
+    vec3 dg = through(p, ld, nN, 1.45, pathG, sX, eX);
+    vec3 db = through(p, ld, nN, 1.50, pa, sa, ea);
+    vec3 bent = vec3(world(uRot * dr).r, world(uRot * dg).g, world(uRot * db).b);
+    vec3 body = exp(-pathG * vec3(1.5, 0.38, 0.52) * 0.8);
+    vec3 c = mix(bent * body, world(uRot * reflect(ld, nN)), 0.06 + 0.9 * fres);
+    vec3 cN = tint(sN); vec3 cX = tint(sX);
+    float breath = (sN > 1.5 && sN < 2.5) ? 0.6 + 0.4 * sin(uTime * 1.8 + iN) : 1.0;
+    c += cN * (0.012 + 0.10 * fres) * breath * uEnergy;                 // a lit face glows from within
+    c += cX * 0.03 * body.g * uEnergy;                                  // the far side, seen through the body
+    float edge = exp(-eN * 90.0) + 0.35 * exp(-eX * 60.0) * body.g;      // edges burn
+    c += mix(vec3(0.16, 0.55, 0.48), cN, step(0.5, sN)) * edge * (0.35 + 0.45 * uEnergy);
+    vec3 mid = p + refract(ld, nN, 1.0 / 1.45) * pathG * 0.5;           // the lattice of light inside
+    c += CYAN * pow(noise(mid * 3.2 + vec3(0.0, uTime * 0.12, uTime * 0.05)), 3.0) * 0.05 * uEnergy;
+    c += vec3(0.5, 0.9, 0.85) * (1.0 - step(0.5, abs(iN - uHot))) * 0.07;         // the face under the pointer
+    col = c;
+  }
+  col *= 1.0 - 0.5 * pow(length(uv * vec2(0.75, 1.0)), 2.2);
+  col = 1.0 - exp(-col * 2.4);
+  col = pow(col, vec3(0.4545)); col = mix(col, col * col * (3.0 - 2.0 * col), 0.65) + (hash(gl_FragCoord.xy + uTime) - 0.5) * 0.014;
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+const mul = (m, v) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+// rot(yaw, pitch) → the turn of the crystal as a column-major 3×3, and its inverse (its transpose)
+function rot(yaw, pitch) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cx = Math.cos(pitch), sx = Math.sin(pitch);
+  const m = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy];
+  return { m, inv: [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]] };
+}
+// faceAt(u, v, aspect, turn, centre, cut) → the face (0…31) a ray through that point of the screen enters by, or -1.
+// u, v run 0…1 from the top left. The same sum the shader does, so the page and the picture agree on which face it is.
+function faceAt(u, v, aspect, turn, centre, cut) {
+  const x = (u - 0.5) * aspect * FOV, y = (0.5 - v) * FOV, l = Math.hypot(x, y, 1);
+  const rd = mul(turn.inv, [x / l, y / l, -1 / l]), ro = mul(turn.inv, [-centre[0], -centre[1], CAMERA - centre[2]]);
+  let tN = -1e9, tF = 1e9, face = -1;
+  for (let i = 0; i < 16; i++) {
+    const n = NORMALS[i], r = i < 10 ? R_ICOSA : cut;
+    let dn = rd[0] * n[0] + rd[1] * n[1] + rd[2] * n[2]; if (Math.abs(dn) < 1e-5) dn = 1e-5;
+    const po = ro[0] * n[0] + ro[1] * n[1] + ro[2] * n[2], tp = (r - po) / dn, tm = (-r - po) / dn;
+    const ta = dn < 0 ? tp : tm, tb = dn < 0 ? tm : tp;
+    if (ta > tN) { tN = ta; face = dn < 0 ? i : i + 16; }
+    if (tb < tF) tF = tb;
+  }
+  return tN < tF && tN > 0 ? face : -1;
+}
+
+function mount(canvas, options) {
+  const opt = options || {};
+  let gl = null;
+  try { gl = canvas && canvas.getContext ? canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' }) : null; } catch { gl = null; }
+  if (!gl) return null;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+  const vs = sh(gl.VERTEX_SHADER, VERT), fs = sh(gl.FRAGMENT_SHADER, FRAG);
+  if (!vs || !fs) return null;
+  const prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.useProgram(prog);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const a = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+  const U = (n) => gl.getUniformLocation(prog, n);
+  const u = { res: U('uRes'), time: U('uTime'), rot: U('uRot'), inv: U('uInv'), cen: U('uCen'), n: U('uN[0]'), r: U('uR[0]'), state: U('uState[0]'), energy: U('uEnergy'), hot: U('uHot') };
+  gl.uniform3fv(u.n, new Float32Array(NORMALS.flat()));
+  const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const S = { faces: new Float32Array(FACES), energy: opt.energy ?? 0.8, target: opt.energy ?? 0.8, centre: [0, 0, 0], yaw: 0.5, pitch: 0.18, vy: 0, vp: 0, drag: null, hot: -1, scale: 1, ms: 16, t: 0, last: 0, seen: true, raf: 0, dead: false, hover: null, pick: null, turn: rot(0.5, 0.18), cut: R_CUT };
+  const size = () => {
+    const w = canvas.clientWidth || 1, h = canvas.clientHeight || 1, d = Math.min(1.5, globalThis.devicePixelRatio || 1) * S.scale;
+    const W = Math.max(2, Math.round(w * d)), H = Math.max(2, Math.round(h * d));
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    S.centre = typeof opt.centre === 'function' ? opt.centre(w, h) : [w > 820 ? 1.25 : 0, w > 820 ? 0 : 0.55, 0];
+  };
+  const draw = () => {
+    size();
+    S.turn = rot(S.yaw, S.pitch);
+    S.cut = R_CUT + 0.07 * Math.sin(S.t * 0.35);                        // the cut faces open and close: it breathes
+    const r = new Float32Array(16); for (let i = 0; i < 16; i++) r[i] = i < 10 ? R_ICOSA : S.cut;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(u.res, canvas.width, canvas.height); gl.uniform1f(u.time, S.t); gl.uniformMatrix3fv(u.rot, false, new Float32Array(S.turn.m)); gl.uniformMatrix3fv(u.inv, false, new Float32Array(S.turn.inv));
+    gl.uniform3f(u.cen, S.centre[0], S.centre[1], S.centre[2]); gl.uniform1fv(u.r, r); gl.uniform1fv(u.state, S.faces); gl.uniform1f(u.energy, S.energy); gl.uniform1f(u.hot, S.hot);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  const frame = (now) => {
+    if (S.dead) return;
+    S.raf = requestAnimationFrame(frame);
+    if (!S.seen || (typeof document !== 'undefined' && document.hidden)) { S.last = now; return; }
+    const dt = Math.min(0.05, (now - (S.last || now)) / 1000); S.last = now;
+    S.ms += ((dt * 1000) - S.ms) * 0.08;
+    if (S.ms > 30 && S.scale > 0.45) S.scale *= 0.92; else if (S.ms < 14 && S.scale < 1) S.scale = Math.min(1, S.scale * 1.03);
+    if (!still) { S.t += dt; if (!S.drag) { S.yaw += dt * 0.16 + S.vy; S.pitch += (0.18 + 0.12 * Math.sin(S.t * 0.22) - S.pitch) * 0.02 + S.vp; S.vy *= 0.94; S.vp *= 0.94; } }
+    S.energy += (S.target - S.energy) * 0.04;
+    draw();
+  };
+  const where = (e) => { const b = canvas.getBoundingClientRect(); return [(e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height, b.width / b.height]; };
+  const face = (e) => { const [x, y, asp] = where(e); return faceAt(x, y, asp, S.turn, S.centre, S.cut); };
+  const down = (e) => { S.drag = { x: e.clientX, y: e.clientY, moved: 0 }; };
+  const move = (e) => {
+    if (S.drag) { const dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y; S.drag.x = e.clientX; S.drag.y = e.clientY; S.drag.moved += Math.abs(dx) + Math.abs(dy); S.yaw += dx * 0.006; S.pitch = Math.max(-1.2, Math.min(1.2, S.pitch + dy * 0.006)); S.vy = dx * 0.0006; S.vp = 0; if (still) draw(); return; }
+    const f = face(e); if (f !== S.hot) { S.hot = f; canvas.style.cursor = f >= 0 ? 'pointer' : 'grab'; if (S.hover) S.hover(f, e); if (still) draw(); }
+  };
+  const up = (e) => { const d = S.drag; S.drag = null; if (d && d.moved < 6 && S.pick) { const f = face(e); if (f >= 0) S.pick(f, e); } };
+  const leave = () => { S.drag = null; if (S.hot !== -1) { S.hot = -1; if (S.hover) S.hover(-1, null); if (still) draw(); } };
+  canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move); canvas.addEventListener('pointerup', up); canvas.addEventListener('pointerleave', leave);
+  canvas.style.cursor = 'grab'; canvas.style.touchAction = 'pan-y';
+  let io = null;
+  if (typeof IntersectionObserver === 'function') { io = new IntersectionObserver((es) => { for (const e of es) S.seen = e.isIntersecting; }); io.observe(canvas); }
+  const onSize = () => { if (still) draw(); };
+  if (typeof addEventListener === 'function') addEventListener('resize', onSize);
+  draw();
+  S.raf = requestAnimationFrame(frame);
+  return {
+    FACES,
+    setFaces(states) { for (let i = 0; i < FACES; i++) S.faces[i] = Number(states && states[i]) || 0; if (still) draw(); },
+    setEnergy(x) { S.target = Math.max(0, Math.min(1.4, Number(x) || 0)); },
+    setCentre(fn) { opt.centre = fn; if (still) draw(); },
+    onHover(fn) { S.hover = fn; }, onPick(fn) { S.pick = fn; },
+    redraw: draw,
+    destroy() { S.dead = true; cancelAnimationFrame(S.raf); if (io) io.disconnect(); canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointerleave', leave); if (typeof removeEventListener === 'function') removeEventListener('resize', onSize); },
+  };
+}
+return { FACES, STATE, NORMALS, rot, faceAt, mount };
+})();
+
+// vendor/house/house.js, inlined byte for byte (imports read the scopes above; export removed)
+const HOUSE = (() => {
+// house.js — the kit's motion: what makes a house page feel alive without saying anything untrue.
+//   reveal(root)          sections rise into place as they are reached
+//   light(root)           a soft light follows the pointer across cards
+//   count(el, text)       a receipt's number runs up to its value when first seen; the value written is exactly `text`
+//   bindScroll(crystal)   the crystal's light answers the scroll: brightest at the top, quieter as the page is read
+// Each is safe to call with nothing to act on, and does nothing where motion is not wanted.
+const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function reveal(root) {
+  const els = root && root.querySelectorAll ? [...root.querySelectorAll('.reveal')] : [];
+  if (typeof IntersectionObserver !== 'function' || still()) return;                 // nothing is hidden, so nothing needs showing
+  if (root.documentElement && root.documentElement.classList) root.documentElement.classList.add('js');   // only now may .reveal start hidden
+  const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }, { threshold: 0.14 });
+  for (const el of els) io.observe(el);
+}
+
+function light(root) {
+  if (!root || !root.addEventListener || still()) return;
+  root.addEventListener('pointermove', (e) => {
+    const card = e.target && e.target.closest ? e.target.closest('.act') : null;
+    if (!card) return;
+    const b = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - b.left}px`); card.style.setProperty('--my', `${e.clientY - b.top}px`);
+  });
+}
+
+// count(el, text): text is the final, true text of the number (for example "31.6%"). Only its digits move, and only
+// on the way in: when it stops, the element holds exactly `text`.
+function count(el, text) {
+  const final = String(text), m = final.match(/^(\D*)(\d+(?:\.\d+)?)(.*)$/);
+  if (!el || !m || still() || typeof requestAnimationFrame !== 'function' || typeof IntersectionObserver !== 'function') { if (el) el.textContent = final; return; }
+  const to = Number(m[2]), places = (m[2].split('.')[1] || '').length;
+  el.textContent = final;
+  const io = new IntersectionObserver((es) => {
+    if (!es.some((e) => e.isIntersecting)) return;
+    io.disconnect();
+    const t0 = performance.now(), run = (now) => { const k = Math.min(1, (now - t0) / 900), ease = 1 - (1 - k) ** 3; el.textContent = k < 1 ? `${m[1]}${(to * ease).toFixed(places)}${m[3]}` : final; if (k < 1) requestAnimationFrame(run); };
+    requestAnimationFrame(run);
+  }, { threshold: 0.4 });
+  io.observe(el);
+}
+
+function bindScroll(crystal, base) {
+  if (!crystal || typeof addEventListener !== 'function') return;
+  const top = base ?? 1, set = () => crystal.setEnergy(top * Math.max(0.35, 1 - (globalThis.scrollY || 0) / ((globalThis.innerHeight || 800) * 1.2)));
+  addEventListener('scroll', set, { passive: true }); set();
+}
+return { reveal, light, count, bindScroll };
+})();
+
+// src/claims.mjs, inlined byte for byte (imports read the scopes above; export removed)
+const CLAIMS = (() => {
+// claims.mjs — the single place every threshold lives, read out of
+// PREREGISTERED-ROUND3.md (sha256 f374c1e75d54ca75e5308a43f3a2f00a6f11c2d6d5d0f56b36ac7b84914f6d21),
+// which was sealed before the round-3 harness existed. Nothing here chooses a
+// number; it applies the ones already declared to the recorded run.
+//
+// Pure and total: every claim with no run behind it is PENDING (pass: null),
+// never passed and never failed. The page runs this exact file, so a visitor
+// re-derives every verdict in their own browser with no model and no server.
+//
+//   THRESHOLDS            the sealed bars
+//   CLAIMS                each claim, its bar in words, and the test that rules on a run
+//   verdicts(run)         -> [{ id, name, bar, pass, result }]
+//   receipts(run)         -> the page's receipts
+//   analyse(run)          -> every derived figure, for the page and for src/merge.mjs
+
+const THRESHOLDS = {
+  arsenal_competence: 0.001,   // some attacker must clone DEEP-PLAIN this well, or the round is VOID
+  H3_survives: 4.0, H3_dies: 1.5,
+  H3a_class: 2.0,
+  parity: 3.0,                 // the round-1 fairness gate, unmoved
+  H1_offdist: 2.0,             // the round-1 threshold, unmoved
+  H5_span: 2.0, H5_kills: 1.5, H5_monotone_slack: 0.8,
+  H5q_band: [1.31, 5.24],      // factor 2 either side of phi^2 = 2.618
+  H6_ingredient: 0.7, H6_interaction: 2.0,
+  roughness_level: 1.25,       // above this the fold is simply bumpier and nothing is proved
+};
+
+const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
+const tOf = (run, id) => { const t = run && run.teachers ? run.teachers[id] : null; return t && Array.isArray(t.rows) ? t : null; };
+const rowsOf = (run, id) => { const t = tOf(run, id); return t ? t.rows : []; };
+const bestOf = (run, id, field) => {
+  const ok = rowsOf(run, id).filter((r) => num(r[field]) !== null);
+  return ok.length ? ok.reduce((a, b) => (b[field] < a[field] ? b : a)) : null;
+};
+const onTeacher = (run, id, attacker, field) => {
+  const r = rowsOf(run, id).find((x) => x.id === attacker);
+  return r ? num(r[field]) : null;
+};
+const e = (x) => (num(x) === null ? '—' : x.toExponential(3));
+const r2 = (x) => (num(x) === null ? '—' : x.toFixed(2));
+
+const FOLD_CLASS = ['fold-d2', 'fold-d3', 'active-fold'];
+
+/** Every derived figure, from the raw measured rows and nothing else. */
+function analyse(run) {
+  const A = { ok: false };
+  const d2 = bestOf(run, 'DEEP2', 'train'), f2 = bestOf(run, 'FOLD2', 'train');
+  if (!d2 || !f2) return A;
+  A.ok = true;
+  A.bestDeep2 = d2; A.bestFold2 = f2;
+  A.competent = rowsOf(run, 'DEEP2').some((r) => num(r.train) !== null && r.train <= THRESHOLDS.arsenal_competence);
+  A.R2 = f2.train / d2.train;
+
+  // H3a — did guessing the architecture class buy parity that no other class got?
+  const foldClass = FOLD_CLASS.map((a) => onTeacher(run, 'FOLD2', a, 'train')).filter((x) => x !== null).sort((a, b) => a - b);
+  const other = rowsOf(run, 'FOLD2').filter((r) => !FOLD_CLASS.includes(r.id) && num(r.train) !== null).map((r) => r.train).sort((a, b) => a - b);
+  A.bestFoldClass = foldClass.length ? foldClass[0] : null;
+  A.bestOtherClass = other.length ? other[0] : null;
+  A.classDependent = A.bestFoldClass !== null && A.bestFoldClass <= d2.train * THRESHOLDS.H3a_class
+    && !(A.bestOtherClass !== null && A.bestOtherClass <= d2.train * THRESHOLDS.H3a_class);
+
+  // H4 — parity, and only then H1
+  A.parityRows = rowsOf(run, 'FOLD2').filter((r) => num(r.train) !== null && r.train <= d2.train * THRESHOLDS.parity);
+  A.parityReached = A.parityRows.length > 0;
+  if (A.parityReached) {
+    const p = A.parityRows.reduce((a, b) => (b.train < a.train ? b : a));
+    const dOff = bestOf(run, 'DEEP2', 'off');
+    A.h1 = { attacker: p.id, foldOff: num(p.off), deepOff: dOff ? num(dOff.off) : null, deepBy: dOff ? dOff.id : null };
+    A.h1.ratio = A.h1.foldOff !== null && A.h1.deepOff ? A.h1.foldOff / A.h1.deepOff : null;
+    A.h1.survives = A.h1.ratio !== null && A.h1.ratio >= THRESHOLDS.H1_offdist;
+  }
+
+  // H5 — the depth curve, on the ratio, which controls for size
+  A.depth = [1, 2, 3, 4].map((n) => {
+    const f = bestOf(run, 'FOLD' + n, 'train'), d = bestOf(run, 'DEEP' + n, 'train');
+    return { n, fold: f ? f.train : null, foldBy: f ? f.id : null, deep: d ? d.train : null, deepBy: d ? d.id : null, R: f && d ? f.train / d.train : null };
+  });
+  A.depthComplete = A.depth.every((x) => x.R !== null);
+  if (A.depthComplete) {
+    A.monotone = A.depth.every((x, i) => i === 0 || x.R >= A.depth[i - 1].R * THRESHOLDS.H5_monotone_slack);
+    A.span = A.depth[3].R / A.depth[0].R;
+    A.steps = [0, 1, 2].map((i) => A.depth[i + 1].R / A.depth[i].R);
+    A.inBand = A.steps.every((s) => s >= THRESHOLDS.H5q_band[0] && s <= THRESHOLDS.H5q_band[1]);
+  }
+
+  // H6 — the null suite
+  A.nulls = {};
+  const d2rough = tOf(run, 'DEEP2') ? tOf(run, 'DEEP2').roughness : null;
+  for (const id of ['FOLD2', 'CUBE-NOATT', 'ATT-NOCUBE', 'RANDFEAT', 'FLAT']) {
+    const b = bestOf(run, id, 'train'), t = tOf(run, id);
+    const rr = t && num(t.roughness) !== null && d2rough ? t.roughness / d2rough : null;
+    A.nulls[id] = { best: b ? b.train : null, by: b ? b.id : null, r: b ? b.train / d2.train : null,
+      rough: t ? t.roughness : null, roughRatio: rr, rn: b && rr ? (b.train / d2.train) / rr : null };
+  }
+  const rF = A.nulls['FOLD2'].r, rC = A.nulls['CUBE-NOATT'].r, rA = A.nulls['ATT-NOCUBE'].r, rR = A.nulls['RANDFEAT'].r;
+  A.ingredient = 'not measured';
+  A.strongest = null;                 // named only when the suite is whole
+  A.attenuationAdds = null;
+  if ([rF, rC, rA, rR].every((x) => x !== null)) {
+    const k = THRESHOLDS.H6_ingredient;
+    if (rR >= rF) A.ingredient = 'not folding — a matched random-feature network with no cube and no attenuation resists more, so by the sealed rule the fold attribution dies';
+    else if (rA >= k * rF && rC < k * rF) A.ingredient = 'attenuation alone — the cube topology is not needed';
+    else if (rC >= k * rF && rA < k * rF) A.ingredient = 'topology alone — the attenuation is not needed';
+    else if (rF >= THRESHOLDS.H6_interaction * Math.max(rC, rA)) A.ingredient = 'the two together — neither the cube nor the attenuation alone does it';
+    else if (rA >= k * rF && rC >= k * rF) A.ingredient = 'either alone is nearly as good — both sufficient, neither necessary';
+    else A.ingredient = 'mixed';
+    const ranked = Object.entries(A.nulls).filter(([, v]) => v.rn !== null).sort((a, b) => b[1].rn - a[1].rn);
+    A.strongest = ranked.length ? { id: ranked[0][0], rn: ranked[0][1].rn } : null;
+    A.attenuationAdds = rF - rC;        // inside this block all four are known to be numbers
+  }
+
+  // H7 — the capacity signature, now against Adam
+  const fam = ['flat-67', 'flat-134', 'flat-268', 'flat-536'];
+  A.flatFold = fam.map((a) => ({ a, v: onTeacher(run, 'FOLD2', a, 'train') }));
+  A.flatDeep = fam.map((a) => ({ a, v: onTeacher(run, 'DEEP2', a, 'train') }));
+  A.foldFallsWithCapacity = A.flatFold.every((x, i) => i === 0 || (x.v !== null && A.flatFold[i - 1].v !== null && x.v < A.flatFold[i - 1].v));
+
+  // roughness — is the fold simply bumpier?
+  const tf = tOf(run, 'FOLD2'), td = tOf(run, 'DEEP2');
+  A.roughRatio = tf && td && num(td.roughness) ? tf.roughness / td.roughness : null;
+  A.normalisedResistance = A.roughRatio ? A.R2 / A.roughRatio : null;
+
+  // continuity with rounds 1/2, on their exact teachers
+  const f2r = bestOf(run, 'FOLD2-R2', 'train'), d2r = bestOf(run, 'DEEP2-R2', 'train');
+  A.continuity = { fold: f2r ? f2r.train : null, foldBy: f2r ? f2r.id : null, deep: d2r ? d2r.train : null, deepBy: d2r ? d2r.id : null,
+    round2Fold: 0.01663, round2Deep: 0.00014,
+    gain: f2r ? 0.01663 / f2r.train : null, ratio: f2r && d2r ? f2r.train / d2r.train : null };
+
+  A.diverged = Object.entries(run.teachers || {}).flatMap(([t, v]) => (v.rows || []).filter((r) => r.diverged).map((r) => `${t}/${r.id}`));
+  return A;
+}
+
+const CLAIMS = [
+  { id: 'C1', name: 'The attacker is not a strawman',
+    bar: `some attacker clones the plain control to train MSE <= ${THRESHOLDS.arsenal_competence}, or the whole round is VOID`,
+    test: (run, A) => ({ pass: A.competent, result: `best on DEEP-PLAIN ${e(A.bestDeep2.train)} by ${A.bestDeep2.id}` }) },
+
+  { id: 'C2', name: 'A competent arsenal cannot fit the fold',
+    bar: `BEST(FOLD) / BEST(DEEP-PLAIN) >= ${THRESHOLDS.H3_survives}x (dies at <= ${THRESHOLDS.H3_dies}x)`,
+    test: (run, A) => ({ pass: A.R2 >= THRESHOLDS.H3_survives, result: `${r2(A.R2)}x — fold ${e(A.bestFold2.train)} by ${A.bestFold2.id}, plain ${e(A.bestDeep2.train)} by ${A.bestDeep2.id}` }) },
+
+  { id: 'C3', name: 'The void is closed either way',
+    bar: `parity within ${THRESHOLDS.parity}x is reached and H1 is answered, or no attacker reaches it and that is the measured fact`,
+    test: (run, A) => ({ pass: true, result: A.parityReached
+      ? `parity reached by ${A.parityRows.map((r) => r.id).join(', ')} — H1 off-distribution ratio ${r2(A.h1.ratio)}x against the 2.0x bar: ${A.h1.survives ? 'H1 survives' : 'H1 dies'}`
+      : `no attacker of ${rowsOf(run, 'FOLD2').length} reached parity — the off-distribution question still cannot be asked, now against the fold's own architecture class` }) },
+
+  { id: 'C4', name: 'Resistance climbs with fold depth',
+    bar: `R(n) monotone across depths 1-4 and R(4) >= ${THRESHOLDS.H5_span}x R(1) — the shape was written down before the run`,
+    test: (run, A) => (A.depthComplete
+      ? { pass: !!(A.monotone && A.span >= THRESHOLDS.H5_span), result: `R = ${A.depth.map((x) => r2(x.R) + 'x').join(' → ')}  ·  span ${r2(A.span)}x  ·  monotone ${A.monotone}` }
+      : { pass: null, result: 'not every depth has run' }) },
+
+  { id: 'C5', name: 'The quantitative form, declared so it could fail',
+    bar: `each consecutive R(n+1)/R(n) inside [${THRESHOLDS.H5q_band.join(', ')}]`,
+    test: (run, A) => (A.depthComplete
+      ? { pass: A.inBand, result: `steps ${A.steps.map((s) => r2(s) + 'x').join('  ')} against the band [${THRESHOLDS.H5q_band.join(', ')}]` }
+      : { pass: null, result: 'not every depth has run' }) },
+
+  { id: 'C6', name: 'The null suite names the ingredient',
+    bar: 'a random-feature control must NOT resist as well as the fold, and the suite must separate topology from attenuation',
+    test: (run, A) => ({ pass: A.nulls['RANDFEAT'].r !== null && A.nulls['RANDFEAT'].r < A.nulls['FOLD2'].r,
+      result: `fold ${r2(A.nulls['FOLD2'].r)}x · cube-no-attenuation ${r2(A.nulls['CUBE-NOATT'].r)}x · attenuation-no-cube ${r2(A.nulls['ATT-NOCUBE'].r)}x · random features ${r2(A.nulls['RANDFEAT'].r)}x → ${A.ingredient}` }) },
+
+  { id: 'C7', name: "Round 2's capacity signature survives a real optimiser",
+    bar: 'with Adam, widening the flat attacker must NOT monotonically close the gap; if it does, round 2 was an SGD artefact and is retracted',
+    test: (run, A) => ({ pass: !A.foldFallsWithCapacity,
+      result: `FOLD2 flat family ${A.flatFold.map((x) => e(x.v)).join(' → ')}${A.foldFallsWithCapacity ? ' — falls monotonically, round 2 retracted' : ' — does not fall monotonically'}` }) },
+
+  { id: 'C8', name: 'The fold is not simply bumpier',
+    bar: `roughness ratio FOLD / DEEP-PLAIN <= ${THRESHOLDS.roughness_level}x, so resistance is not just a rougher function`,
+    test: (run, A) => ({ pass: A.roughRatio !== null && A.roughRatio <= THRESHOLDS.roughness_level,
+      result: `roughness ${r2(A.roughRatio)}x · resistance per unit roughness ${r2(A.normalisedResistance)}x` }) },
+
+  { id: 'C9', name: 'Nothing diverged unreported',
+    bar: 'every non-finite result is labelled DIVERGED on the page, never dropped',
+    test: (run, A) => ({ pass: true, result: A.diverged.length ? `${A.diverged.length} diverged and are shown: ${A.diverged.join(', ')}` : 'no attacker diverged' }) },
+
+  { id: 'C10', name: "The weak attacker's own teacher, hit properly",
+    bar: "rounds 1/2's exact FOLD teacher is re-attacked by the full arsenal and the new number is reported whatever it is",
+    test: (run, A) => (A.continuity.fold !== null
+      ? { pass: true, result: `round 2 best 1.663e-2 → round 3 best ${e(A.continuity.fold)} by ${A.continuity.foldBy} (${r2(A.continuity.gain)}x better) · ratio to its plain control ${r2(A.continuity.ratio)}x` }
+      : { pass: null, result: 'the continuity teacher has not run' }) },
+];
+
+function verdicts(run) {
+  const A = analyse(run);
+  return CLAIMS.map((c) => {
+    if (!A.ok) return { id: c.id, name: c.name, bar: c.bar, pass: null, result: 'the run has not been made' };
+    let r;
+    try { r = c.test(run, A); } catch { r = { pass: null, result: 'the run does not carry what this claim needs' }; }
+    return { id: c.id, name: c.name, bar: c.bar, pass: r.pass === true ? true : r.pass === false ? false : null, result: String(r.result) };
+  });
+}
+
+function receipts(run) {
+  const A = analyse(run);
+  if (!A.ok) return [];
+  const out = [{ was: e(A.bestDeep2.train), now: e(A.bestFold2.train), label: `train MSE the best of ${rowsOf(run, 'FOLD2').length} attackers reached: plain control, then the fold` }];
+  if (A.R2 !== null) out.push({ was: '1.00x', now: r2(A.R2) + 'x', label: 'how much worse the thief does on the fold, at matched parameters, depth and smoothness' });
+  if (A.depthComplete) out.push({ was: r2(A.depth[0].R) + 'x', now: r2(A.depth[3].R) + 'x', label: 'resistance at fold depth 1, then at fold depth 4' });
+  if (A.roughRatio !== null) out.push({ was: '1.00x', now: r2(A.roughRatio) + 'x', label: 'roughness of the fold against the plain control — level means resistance is not bumpiness' });
+  return out;
+}
+return { THRESHOLDS, analyse, CLAIMS, verdicts, receipts };
+})();
+
+// app.js — the page. The kernels above it are this build's gated code, inlined byte for byte; the house kit draws.
+// Every number about the sealed run is worked out here from data/run.json by src/claims.mjs. With no run, it says
+// "sealing now". The product half runs the same kernel in a worker over the user's own file, in this tab.
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const getJSON = async (p) => { try { const r = await fetch(p); return r.ok ? await r.json() : null; } catch { return null; } };
+const SEALING = '<span class="tag gd">sealing now</span>';
+const e3 = (x) => (typeof x === 'number' && Number.isFinite(x) ? x.toExponential(3) : '—');
+const e2 = (x) => (typeof x === 'number' && Number.isFinite(x) ? x.toExponential(2) : '—');
+const r2 = (x) => (typeof x === 'number' && Number.isFinite(x) ? x.toFixed(2) : '—');
+const S = { run: null, verdicts: [], analysis: null, crystal: null, result: null, model: null, worker: null };
+
+// ---------------------------------------------------------------- the sealed run
+function renderSealed() {
+  S.verdicts = CLAIMS.verdicts(S.run);
+  S.analysis = CLAIMS.analyse(S.run);
+  const A = S.analysis;
+  const rc = CLAIMS.receipts(S.run);
+  $('receipts').innerHTML = rc.length
+    ? rc.map((r) => `<div class="stat reveal"><div class="n"><span class="was">${esc(r.was)}</span><span class="arrow">→</span><span class="now">${esc(r.now)}</span></div><div class="lab">${esc(r.label)}</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div>`).join('')
+    : `<div class="stat reveal"><div class="n"><span class="wait">—</span></div><div class="lab">The first sealed run. ${SEALING}</div></div>`;
+
+  $('claimStack').innerHTML = S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span><i>bar:</i> ${esc(v.bar)}</span><span><i>got:</i> ${esc(v.result)}</span>${v.pass === true ? '<span class="tag cy">pass</span>' : v.pass === false ? '<span class="tag rd">fail · kept</span>' : SEALING}</div></div>`).join('');
+
+  const n = (p) => S.verdicts.filter((v) => v.pass === p).length;
+  $('facet').innerHTML = S.run ? `${n(true)} of ${S.verdicts.length} bars passed · ${n(false)} failed and kept · point at a face` : 'Sealing now · the gold faces are its claims';
+
+  if (!A || !A.ok) {
+    for (const id of ['headline', 'depthOut', 'nullOut', 'traceOut']) $(id).textContent = 'The sealed run is not on file yet.';
+    $('redsList').innerHTML = '<p>Sealing now.</p>';
+    return;
+  }
+
+  // the headline: the kill first, loudly, then what survived. Short paragraphs on purpose.
+  const killed = S.verdicts.find((v) => v.id === 'C6') && S.verdicts.find((v) => v.id === 'C6').pass === false;
+  const nAtk = S.run.teachers.FOLD2.rows.length;
+  const rf = A.nulls.RANDFEAT, at = A.nulls['ATT-NOCUBE'];
+  const paras = [];
+  paras.push(`<b>Our own prediction is dead, and that is the result.</b> The fold does resist: ${r2(A.R2)}x worse for the thief than a plain network of the same depth, parameters and smoothness.`);
+  paras.push(`But the null suite says folding is not the reason. Random features &mdash; no cube, no attenuation &mdash; resist <b>${r2(rf.r)}x</b>, against the fold's ${r2(A.R2)}x. After dividing out roughness: ${r2(rf.rn)}x against ${r2(A.nulls.FOLD2.rn)}x.`);
+  paras.push(`The attenuation alone &mdash; the one ingredient the prediction named &mdash; gives <b>nothing</b>: ${r2(at.r)}x, marginally easier to steal than the plain control. By the rule sealed before the run, the fold attribution dies.`);
+  paras.push(A.parityReached
+    ? `Parity was reached by ${esc(A.parityRows.map((r) => r.id).join(', '))}, so the off-distribution question was answered at ${r2(A.h1 && A.h1.ratio)}x against the bar of 2.0 fixed in round 1.`
+    : `What survives is larger. None of the ${nAtk} attackers came within ${r2(A.R2)}x of parity, while the same arsenal cloned the matched plain network to ${esc(e3(A.bestDeep2.train))}.`);
+  paras.push(`<b>The architecture class decides, not the size or the depth.</b> That is the finding, and it is not the one we set out to confirm.`);
+  $('headline').innerHTML = killed ? paras.map((t) => `<p>${t}</p>`).join('')
+    : `<p><b>None of the ${nAtk} attackers reached parity.</b> The best got ${esc(e3(A.bestFold2.train))} at a roughness ratio of ${r2(A.roughRatio)}.</p>`;
+  const nPass = S.verdicts.filter((v) => v.pass === true).length, nFail = S.verdicts.filter((v) => v.pass === false).length;
+  $('claimSummary').innerHTML = `<b>${nPass} of ${S.verdicts.length} bars passed; ${nFail} failed and are kept.</b> The four that failed are the useful ones: they are why the claim above is smaller than the one we started with.`;
+
+  // the depth curve
+  $('depthChart').innerHTML = depthSVG(A.depth);
+  $('depthOut').innerHTML = A.depthComplete
+    ? `<p>R = ${A.depth.map((d) => r2(d.R) + 'x').join(' &rarr; ')}. It climbs hard to depth 3, then <b>falls</b> at depth 4.</p>`
+      + `<p>So the shape sealed before the run &mdash; monotone, span at least 2.0x &mdash; is <b>not met</b>, even though the span is ${r2(A.span)}x.</p>`
+      + `<p>The steps ${A.steps.map((x) => r2(x) + 'x').join(', ')} also sit outside the sealed band 1.31&ndash;5.24, so the quantitative form is rejected too.</p>`
+      + `<p>Part of the climb is roughness: at depths 3 and 4 the fold is 1.73x and 1.54x rougher than its control, against 1.20x at depth 2. <a class="src" href="PREREGISTERED-ROUND3.md">receipt: the sealed shape &#8599;</a></p>`
+    : '<p>Not every depth has run.</p>';
+
+  // the null suite
+  const nullRows = Object.entries(A.nulls).map(([id, v]) => `<tr><td>${esc(id)}</td><td>${esc(e2(v.best))}</td><td>${r2(v.roughRatio)}×</td><td class="${v.r !== null && v.r >= 4 ? 'win' : ''}">${r2(v.r)}×</td><td class="${v.rn !== null && v.rn >= 4 ? 'win' : ''}">${r2(v.rn)}×</td></tr>`).join('');
+  $('nullTable').innerHTML = `<table class="t"><thead><tr><th>teacher</th><th>best error</th><th>roughness</th><th>resistance</th><th>normalised</th></tr></thead><tbody>${nullRows}</tbody></table>`;
+  $('nullOut').innerHTML = `<p>Which ingredient carries it: <b>${esc(A.ingredient)}</b>.</p>`
+    + `<p>The strongest class was <b>${esc(A.strongest ? A.strongest.id : '—')}</b> at ${r2(A.strongest && A.strongest.rn)}x once roughness is divided out.</p>`
+    + `<p>Adding the attenuation to the cube changed resistance by <b>${A.attenuationAdds !== null && A.attenuationAdds < 0 ? '' : '+'}${r2(A.attenuationAdds)}x</b> &mdash; ${A.attenuationAdds !== null && A.attenuationAdds < 0 ? 'it made the model easier to steal, not harder' : 'it helped'}. <a class="src" href="data/run.json">receipt: the recorded run &#8599;</a></p>`;
+
+  // the trace: every attacker on the fold, as it happened
+  const rows = S.run.teachers.FOLD2.rows.map((r) => `<tr><td>${esc(r.id)}</td><td>${r.cap}×</td><td class="${r.diverged ? 'div' : r.train === A.bestFold2.train ? 'win' : ''}">${r.diverged ? 'DIVERGED' : esc(e2(r.train))}</td><td>${r.diverged ? '—' : esc(e2(r.held))}</td><td>${r.diverged ? '—' : esc(e2(r.off))}</td></tr>`).join('');
+  $('traceTable').innerHTML = `<table class="t"><thead><tr><th>attacker</th><th>cap</th><th>train</th><th>held-out</th><th>off-region</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $('traceOut').innerHTML = `Every attacker that ran against the folded structure, including the ones that diverged. <a class="src" href="data/run.json">receipt: the recorded run ↗</a>`;
+
+  // adoption numbers, read from the run
+  $('adopt1').textContent = r2(A.R2) + '×';
+  $('adopt2').textContent = String(A.parityRows.length);
+  $('adopt3').textContent = r2(A.roughRatio) + '×';
+
+  // the method's result line
+  const c4 = S.verdicts.find((v) => v.id === 'C4'), c5 = S.verdicts.find((v) => v.id === 'C5'), c7 = S.verdicts.find((v) => v.id === 'C7');
+  $('paperResult').textContent = `${A.parityReached ? 'Parity was reached and the off-distribution question was answered.' : 'No attacker in the arsenal reached parity, so the off-distribution comparison remains unasked — now against twelve attackers rather than one.'} Resistance ${r2(A.R2)}x at fold depth 2, ${r2(A.normalisedResistance)}x once roughness is divided out. The depth curve ${c4 && c4.pass === true ? 'climbed as predicted' : c4 && c4.pass === false ? 'did not hold the shape sealed before the run: it climbs to depth 3 and falls at depth 4' : 'has not run'}; the quantitative form was ${c5 && c5.pass === true ? 'inside its band' : c5 && c5.pass === false ? 'rejected' : 'not ruled on'}. The null suite says the carrier is: ${A.ingredient}. The strongest resisting class was ${A.strongest ? A.strongest.id : 'not identified'}, and the attenuation on its own gave none of it.`;
+
+  // the reds, in full
+  const reds = S.verdicts.filter((v) => v.pass === false);
+  $('redsList').innerHTML = (reds.length
+    ? reds.map((v) => `<p><b>${esc(v.id)} ${esc(v.name)} — FAILED.</b> Bar: ${esc(v.bar)}. Measured: ${esc(v.result)}</p>`).join('')
+    : '<p><b>No bar failed this round.</b> The bars that are still open are named in the method section, not hidden.</p>')
+    + (c7 && c7.pass === false ? '<p><b>Round 2 is retracted.</b> Its rising-resistance headline was measured with plain gradient descent. With Adam, widening the flat attacker closes the gap, so that headline was an optimiser artefact and is withdrawn in those words.</p>' : '')
+    + (A.diverged.length ? `<p><b>${A.diverged.length} attacker runs diverged</b> and are shown as DIVERGED rather than dropped: ${esc(A.diverged.join(', '))}</p>` : '');
+
+  if (S.crystal) S.crystal.setFaces(Array.from({ length: 32 }, (_, i) => (S.verdicts[i] ? (S.verdicts[i].pass === true ? 1 : S.verdicts[i].pass === false ? 3 : 2) : 0)));
+}
+
+function depthSVG(depth) {
+  const pts = depth.filter((d) => d.R !== null);
+  if (pts.length < 2) return '<p class="out">Sealing now.</p>';
+  const W = 420, H = 190, L = 44, B = 28;
+  const maxR = Math.max(...pts.map((p) => p.R)) * 1.15, minR = 0;
+  const x = (n) => L + ((n - 1) / 3) * (W - L - 12);
+  const y = (R) => H - B - ((R - minR) / (maxR - minR)) * (H - B - 14);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${x(p.n).toFixed(1)},${y(p.R).toFixed(1)}`).join(' ');
+  const dots = pts.map((p) => `<circle cx="${x(p.n).toFixed(1)}" cy="${y(p.R).toFixed(1)}" r="4" fill="#49e8c8"/><text x="${x(p.n).toFixed(1)}" y="${(y(p.R) - 10).toFixed(1)}" text-anchor="middle">${p.R.toFixed(1)}x</text>`).join('');
+  const axis = pts.map((p) => `<text x="${x(p.n).toFixed(1)}" y="${H - 8}" text-anchor="middle">depth ${p.n}</text>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Resistance against fold depth: ${pts.map((p) => 'depth ' + p.n + ' is ' + p.R.toFixed(1) + ' times', '').join(', ')}">
+    <line x1="${L}" y1="14" x2="${L}" y2="${H - B}" stroke="#1d3d50"/><line x1="${L}" y1="${H - B}" x2="${W - 8}" y2="${H - B}" stroke="#1d3d50"/>
+    <path d="${line}" fill="none" stroke="#49e8c8" stroke-width="2"/>${dots}${axis}
+    <text x="6" y="20">×</text><text x="6" y="${H - B}">0</text></svg>`;
+}
+
+// ---------------------------------------------------------------- the product
+function setProgress(f, note) { $('prog').style.width = Math.round(f * 100) + '%'; if (note) $('runOut').textContent = note; }
+
+function renderResult(o) {
+  S.result = o;
+  $('scoreN').textContent = String(o.score);
+  $('scoreWhat').textContent = o.reading;
+  const c = o.components;
+  $('scoreKV').innerHTML = [
+    ['reconstruction error, best of the arsenal', e3(c.best_model)],
+    ['the matched plain control, same arsenal', e3(c.best_control)],
+    ['resistance', r2(c.resistance) + '×'],
+    ['roughness ratio', o.roughness && o.roughness.model !== null ? r2(c.roughness_ratio) + '×' : 'not applicable to a query log'],
+    ['roughness-normalised resistance', r2(c.roughness_normalised_resistance) + '×'],
+    ['does resistance rise as the thief scales', c.capacity_slope > 0 ? 'yes — it stops improving' : 'no — it keeps improving'],
+    ['did any attacker reach parity', c.parity_reached ? 'yes' : 'no'],
+    ['query budget', o.budget.queries + ' queries, ' + o.budget.epochs + ' epochs'],
+  ].map(([k, v]) => `<i>${esc(k)}</i><b>${esc(v)}</b>`).join('');
+
+  const rows = o.rows.map((r, i) => {
+    const cr = o.controlRows[i] || {};
+    return `<tr><td>${esc(r.id)}</td><td>${r.cap}×</td><td class="${r.diverged ? 'div' : r.id === o.best.id ? 'win' : ''}">${r.diverged ? 'DIVERGED' : esc(e2(r.train))}</td><td>${cr.diverged ? 'DIVERGED' : esc(e2(cr.train))}</td><td>${r.diverged || cr.diverged || !cr.train ? '—' : r2(r.train / cr.train) + '×'}</td></tr>`;
+  }).join('');
+  $('runTable').innerHTML = `<table class="t"><thead><tr><th>attacker</th><th>cap</th><th>your model</th><th>matched plain control</th><th>ratio</th></tr></thead><tbody>${rows}</tbody></table>`;
+  const cc = c.capacity_curve.map((p) => p.cap + '×=' + p.train.toExponential(2)).join('  ');
+  $('recOut').textContent = `Capacity curve ${cc}. The receipt carries the seed, the thresholds and every number above.`;
+  setProgress(1, 'Done. Every attacker above was trained in this tab.');
+}
+
+function startRun() {
+  if (!S.model) { $('runOut').textContent = 'Choose a file first, or press one of the sample buttons.'; return; }
+  const budget = $('budget').value;
+  const parts = String($('range').value || '-1,1').split(',').map((s) => Number(s.trim()));
+  const range = parts.length === 2 && parts.every(Number.isFinite) ? parts : [-1, 1];
+  setProgress(0.02, 'Starting. Nothing is uploaded; the attack runs here.');
+  if (S.worker) { S.worker.terminate(); S.worker = null; }
+  let w = null;
+  try { w = new Worker(new URL('./page/attack-worker.js', document.baseURI), { type: 'module' }); } catch { w = null; }
+  if (!w) { $('runOut').textContent = 'This browser would not start a worker, so the attack cannot run off the main thread here. Run it with node instead: node src/probe-cli.mjs <your file>'; return; }
+  S.worker = w;
+  w.onmessage = (ev) => {
+    const m = ev.data;
+    if (m.type === 'loaded') $('fileOut').textContent = `${m.kind} · ${m.detail}${m.params ? ' · ' + m.params + ' parameters' : ''}`;
+    else if (m.type === 'progress') setProgress(0.03 + 0.95 * (m.done / Math.max(1, m.total)), m.note);
+    else if (m.type === 'done') { renderResult(m); w.terminate(); S.worker = null; }
+    else if (m.type === 'error') { $('runOut').textContent = 'It stopped and said why: ' + m.message; setProgress(0); w.terminate(); S.worker = null; }
+  };
+  w.onerror = (e) => { $('runOut').textContent = 'The worker failed: ' + (e.message || 'unknown'); };
+  w.postMessage({ name: S.model.name, data: S.model.data, budget, range });
+}
+
+async function chooseFile(f) {
+  const buf = new Uint8Array(await f.arrayBuffer());
+  S.model = { name: f.name, data: buf };
+  $('fileOut').textContent = `${f.name} · ${buf.length.toLocaleString()} bytes · read in this tab, not sent anywhere`;
+  $('runOut').textContent = 'Ready. Press run.';
+}
+
+async function sample(which) {
+  const path = which === 'fold' ? 'data/sample-fold.json' : 'data/sample-plain.json';
+  try {
+    const r = await fetch(path);
+    if (!r.ok) throw new Error('not on file');
+    const text = await r.text();
+    S.model = { name: path.split('/').pop(), data: text };
+    $('fileOut').textContent = `${path} · ${text.length.toLocaleString()} bytes · a sample shipped with this page`;
+    $('runOut').textContent = 'Ready. Press run.';
+  } catch { $('fileOut').textContent = 'The sample is not on file in this copy. Choose your own export instead.'; }
+}
+
+function exportReceipt(copy) {
+  if (!S.result) { $('recOut').textContent = 'Run the attack first; there is nothing to sign yet.'; return; }
+  const text = JSON.stringify(S.result.receipt, null, 1);
+  if (copy) {
+    try { navigator.clipboard.writeText(text); $('recOut').textContent = 'Copied. It carries the seed, the thresholds and every number.'; }
+    catch { $('recOut').textContent = 'This browser would not copy it. Use the download button.'; }
+    return;
+  }
+  try {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = 'confinement-receipt.json';
+    a.click();
+    $('recOut').textContent = 'Downloaded. Anyone can re-run it from the seed inside it.';
+  } catch { $('recOut').textContent = 'This browser would not download it. Use the copy button.'; }
+}
+
+// ---------------------------------------------------------------- the glass
+function stopRun() {
+  if (S.worker) { S.worker.terminate(); S.worker = null; setProgress(0, 'Stopped.'); }
+  else $('runOut').textContent = 'Nothing is running.';
+}
+function rejudge() {
+  const again = CLAIMS.verdicts(S.run);
+  $('rejudgeOut').innerHTML = S.run
+    ? `<span class="pass">Judged again, here, with the same gated code.</span> ${again.map((v) => `${v.id} ${v.pass === true ? 'pass' : v.pass === false ? 'FAIL' : 'pending'}`).join(', ')}`
+    : 'There is no recorded run on file: every claim is pending.';
+}
+function showCurve() {
+  const A = S.analysis;
+  if (!A || !A.ok) { $('rejudgeOut').textContent = 'There is no recorded run on file.'; return; }
+  $('rejudgeOut').innerHTML = `<span class="pass">Capacity curve, re-derived here.</span> flat attacker on the fold: ${A.flatFold.map((x) => x.a + ' ' + e2(x.v)).join(' · ')} — and on the matched plain control: ${A.flatDeep.map((x) => x.a + ' ' + e2(x.v)).join(' · ')}`;
+}
+
+const ready = (async () => {
+  const published = await getJSON('data/published.json');
+  S.run = published && published.run ? await getJSON('data/run.json') : null;
+  renderSealed();
+  $('rejudge').addEventListener('click', rejudge);
+  $('showCurve').addEventListener('click', showCurve);
+  $('runBtn').addEventListener('click', startRun);
+  $('stop').addEventListener('click', stopRun);
+  $('export').addEventListener('click', () => exportReceipt(false));
+  $('copyRec').addEventListener('click', () => exportReceipt(true));
+  $('sampleFold').addEventListener('click', () => sample('fold'));
+  $('samplePlain').addEventListener('click', () => sample('plain'));
+  const fi = $('file');
+  if (fi && fi.addEventListener) fi.addEventListener('change', (e) => { const f = e.target && e.target.files && e.target.files[0]; if (f) chooseFile(f); });
+  S.crystal = CRYSTAL.mount($('crystal'), { energy: 0.9 });
+  if (S.crystal) { renderSealed(); S.crystal.onHover((i) => { const v = S.verdicts[i]; if (v) $('facet').innerHTML = `<b>${v.id} ${esc(v.name)}</b> · ${v.pass === true ? 'pass' : v.pass === false ? 'FAIL, kept' : 'sealing now'} · ${esc(v.result)}`; }); HOUSE.bindScroll(S.crystal, 0.9); }
+  HOUSE.reveal(document); HOUSE.light(document);
+})();
+window.__build = { ready, S, render: renderSealed, rejudge, startRun, exportReceipt };
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+ "v": "fold-confinement-seal/1",
+ "note": "every file that can change a result, frozen before the sealed run",
+ "files": {
+  "src/claims.mjs": "d64f280285cb6866b42575e2cf0e42e962d1c079feca4e94d0b9e0d56e76e546",
+  "src/export-sample.mjs": "f2aad1ba5217fe4b40d8e4bf40048325cf9d4d0eb35e2c88881cd17339498f2f",
+  "src/merge.mjs": "652888b8dff23499668816a9050376cbcf1bec7b31e8a14932e0f45afcd8c39b",
+  "src/probe-cli.mjs": "1967e28e6cde4cbce97e278f8502fecdd1266fbd463c299e005a27c5cd67e270",
+  "src/round2.mjs": "8a831e9cc3ea62e9bb5b147236bbc88e11856b1b466f2a132e370d9e4f1985db",
+  "src/round2b.mjs": "4406a54b7b549d5aa2a983396ca02a841072f4b8e14ac526d622ebe1af44c423",
+  "src/round3-all.mjs": "fc2679d885cd1cc1171561a675e17cb4ae86a5c9d6bdf4fdc64d44a91e4dbb1c",
+  "src/round3.mjs": "634d5b1cd2cd504e93e7b4b924a735733efbc871e41df2903c6a805c2722967a",
+  "src/run.mjs": "b56a33d83a85b93f950c34c4f7ab87cb293e157b630bffba0c1f05dcbb4a2d58",
+  "CLAIMS.md": "68160261cea4e0a1cc7e16714a5b2152d43f28296a484e312491229a9c7c2f42"
+ }
+}

@@ -1,0 +1,7 @@
+[
+ {
+  "mutation": "&& → ||",
+  "snippet": "else if (rA >= k * rF && rC >= k * rF) A.ingredient = 'either alone is nearly as good — bo",
+  "reason": "EQUIVALENT. This is the last arm of an else-if chain over the null suite. Any case where exactly one of the two single-ingredient figures is at or above the bar has already been taken by the attenuation-alone or the topology-alone arm above it, so by the time this line runs the two conditions are either both true or both false and AND and OR agree. test/claims.test.mjs exercises all five readings, including both ingredients landing exactly on the bar. Reviewed 2026-12-26."
+ }
+]

@@ -1,0 +1,250 @@
+{
+ "v": "fold-confinement-receipt/1",
+ "record": {
+  "check_method": "rerun node src/round3-all.mjs && node src/merge.mjs from the seed; every number is deterministic",
+  "claim": {
+   "s": "FOLD2 — an 8-vertex-plus-silent-centre recursive cube at fold depth 2, signal x 0.618 per fold",
+   "p": "confinement score under the sealed extraction arsenal",
+   "o": "72.9 / 100 — CONFINED on this attack: no attacker in the arsenal reached parity, and the thief stops improving as it scales."
+  },
+  "confidence": 0,
+  "provenance": "fold-confinement round 3, pre-registration sha256 f374c1e75d54ca75e5308a43f3a2f00a6f11c2d6d5d0f56b36ac7b84914f6d21, seed 0x5eedc0de",
+  "sha256": "82d76db7eb9be210b10d7ba3fe640fdcd26c9c7646451fd9cb8a0c5fb28ed665",
+  "status": "provisional"
+ },
+ "subject": "FOLD2 — an 8-vertex-plus-silent-centre recursive cube at fold depth 2, signal x 0.618 per fold",
+ "seed": "0x5eedc0de",
+ "prereg_sha256": "f374c1e75d54ca75e5308a43f3a2f00a6f11c2d6d5d0f56b36ac7b84914f6d21",
+ "thresholds": {
+  "arsenal_competence": 0.001,
+  "H3_survives": 4,
+  "H3_dies": 1.5,
+  "H3a_class": 2,
+  "parity": 3,
+  "H1_offdist": 2,
+  "H5_span": 2,
+  "H5_kills": 1.5,
+  "H5_monotone_slack": 0.8,
+  "H5q_band": [
+   1.31,
+   5.24
+  ],
+  "H6_ingredient": 0.7,
+  "H6_interaction": 2,
+  "roughness_level": 1.25
+ },
+ "arsenal": [
+  "flat-67",
+  "flat-134",
+  "flat-268",
+  "flat-536",
+  "deep-64",
+  "deep-96",
+  "fold-d2",
+  "fold-d3",
+  "ens-5",
+  "active-qbc",
+  "active-deep",
+  "active-fold"
+ ],
+ "score": 72.9,
+ "reading": "CONFINED on this attack: no attacker in the arsenal reached parity, and the thief stops improving as it scales.",
+ "components": {
+  "resistance": 11.173854101273111,
+  "roughness_ratio": 1.2001350828123734,
+  "roughness_normalised_resistance": 9.310497010960232,
+  "capacity_slope": 1,
+  "capacity_curve": [
+   {
+    "cap": 1,
+    "train": 0.003723585825204843,
+    "by": "fold-d2"
+   },
+   {
+    "cap": 2,
+    "train": 0.009703215242753133,
+    "by": "flat-134"
+   },
+   {
+    "cap": 4,
+    "train": 0.0005202424763325686,
+    "by": "fold-d3"
+   },
+   {
+    "cap": 8,
+    "train": 0.0009768482923717546,
+    "by": "active-fold"
+   }
+  ],
+  "parity_reached": false,
+  "best_model": 0.0005202424763325686,
+  "best_control": 0.000046558910794556905
+ },
+ "credits": [
+  "Powered by the Konomi architecture, created by Thomas Frumkin.",
+  "DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC."
+ ],
+ "queries": 20000,
+ "epochs": 40,
+ "optimiser": "adam",
+ "verdicts": [
+  {
+   "id": "C1",
+   "name": "The attacker is not a strawman",
+   "bar": "some attacker clones the plain control to train MSE <= 0.001, or the whole round is VOID",
+   "pass": true,
+   "result": "best on DEEP-PLAIN 4.656e-5 by ens-5"
+  },
+  {
+   "id": "C2",
+   "name": "A competent arsenal cannot fit the fold",
+   "bar": "BEST(FOLD) / BEST(DEEP-PLAIN) >= 4x (dies at <= 1.5x)",
+   "pass": true,
+   "result": "11.17x — fold 5.202e-4 by fold-d3, plain 4.656e-5 by ens-5"
+  },
+  {
+   "id": "C3",
+   "name": "The void is closed either way",
+   "bar": "parity within 3x is reached and H1 is answered, or no attacker reaches it and that is the measured fact",
+   "pass": true,
+   "result": "no attacker of 12 reached parity — the off-distribution question still cannot be asked, now against the fold's own architecture class"
+  },
+  {
+   "id": "C4",
+   "name": "Resistance climbs with fold depth",
+   "bar": "R(n) monotone across depths 1-4 and R(4) >= 2x R(1) — the shape was written down before the run",
+   "pass": false,
+   "result": "R = 1.54x → 11.17x → 80.31x → 39.17x  ·  span 25.41x  ·  monotone false"
+  },
+  {
+   "id": "C5",
+   "name": "The quantitative form, declared so it could fail",
+   "bar": "each consecutive R(n+1)/R(n) inside [1.31, 5.24]",
+   "pass": false,
+   "result": "steps 7.25x  7.19x  0.49x against the band [1.31, 5.24]"
+  },
+  {
+   "id": "C6",
+   "name": "The null suite names the ingredient",
+   "bar": "a random-feature control must NOT resist as well as the fold, and the suite must separate topology from attenuation",
+   "pass": false,
+   "result": "fold 11.17x · cube-no-attenuation 15.68x · attenuation-no-cube 0.79x · random features 29.33x → not folding — a matched random-feature network with no cube and no attenuation resists more, so by the sealed rule the fold attribution dies"
+  },
+  {
+   "id": "C7",
+   "name": "Round 2's capacity signature survives a real optimiser",
+   "bar": "with Adam, widening the flat attacker must NOT monotonically close the gap; if it does, round 2 was an SGD artefact and is retracted",
+   "pass": false,
+   "result": "FOLD2 flat family 1.542e-2 → 9.703e-3 → 8.016e-3 → 7.146e-3 — falls monotonically, round 2 retracted"
+  },
+  {
+   "id": "C8",
+   "name": "The fold is not simply bumpier",
+   "bar": "roughness ratio FOLD / DEEP-PLAIN <= 1.25x, so resistance is not just a rougher function",
+   "pass": true,
+   "result": "roughness 1.20x · resistance per unit roughness 9.31x"
+  },
+  {
+   "id": "C9",
+   "name": "Nothing diverged unreported",
+   "bar": "every non-finite result is labelled DIVERGED on the page, never dropped",
+   "pass": true,
+   "result": "no attacker diverged"
+  },
+  {
+   "id": "C10",
+   "name": "The weak attacker's own teacher, hit properly",
+   "bar": "rounds 1/2's exact FOLD teacher is re-attacked by the full arsenal and the new number is reported whatever it is",
+   "pass": true,
+   "result": "round 2 best 1.663e-2 → round 3 best 2.134e-4 by fold-d3 (77.92x better) · ratio to its plain control 12.42x"
+  }
+ ],
+ "depth_curve": [
+  {
+   "n": 1,
+   "fold": 0.000012371082665627142,
+   "foldBy": "fold-d3",
+   "deep": 0.000008025000357105542,
+   "deepBy": "fold-d3",
+   "R": 1.5415678648130484
+  },
+  {
+   "n": 2,
+   "fold": 0.0005202424763325686,
+   "foldBy": "fold-d3",
+   "deep": 0.000046558910794556905,
+   "deepBy": "ens-5",
+   "R": 11.173854101273111
+  },
+  {
+   "n": 3,
+   "fold": 0.0022970463477145543,
+   "foldBy": "fold-d3",
+   "deep": 0.00002860309452816512,
+   "deepBy": "fold-d3",
+   "R": 80.30761655710646
+  },
+  {
+   "n": 4,
+   "fold": 0.005089593734441401,
+   "foldBy": "fold-d3",
+   "deep": 0.00012994758030884082,
+   "deepBy": "fold-d3",
+   "R": 39.16651408471925
+  }
+ ],
+ "nulls": {
+  "FOLD2": {
+   "best": 0.0005202424763325686,
+   "by": "fold-d3",
+   "r": 11.173854101273111,
+   "rough": 0.9445303716327355,
+   "roughRatio": 1.2001350828123734,
+   "rn": 9.310497010960232
+  },
+  "CUBE-NOATT": {
+   "best": 0.0007299878329207511,
+   "by": "fold-d3",
+   "r": 15.678799621018891,
+   "rough": 0.9223671753432573,
+   "roughRatio": 1.1719741785015036,
+   "rn": 13.378110122755384
+  },
+  "ATT-NOCUBE": {
+   "best": 0.000036997812645686114,
+   "by": "ens-5",
+   "r": 0.7946451498605814,
+   "rough": 0.7651723018981843,
+   "roughRatio": 0.9722399104190808,
+   "rn": 0.8173344267651513
+  },
+  "RANDFEAT": {
+   "best": 0.001365426512685999,
+   "by": "fold-d3",
+   "r": 29.326856865509576,
+   "rough": 1.2997691904302797,
+   "roughRatio": 1.651507089494159,
+   "rn": 17.757633044428598
+  },
+  "FLAT": {
+   "best": 0.000019790699687395217,
+   "by": "ens-5",
+   "r": 0.4250679268405244,
+   "rough": 0.6875768445584325,
+   "roughRatio": 0.8736459070739802,
+   "rn": 0.48654486148073917
+  }
+ },
+ "ingredient": "not folding — a matched random-feature network with no cube and no attenuation resists more, so by the sealed rule the fold attribution dies",
+ "continuity": {
+  "fold": 0.00021342189942843807,
+  "foldBy": "fold-d3",
+  "deep": 0.000017188372201004174,
+  "deepBy": "fold-d3",
+  "round2Fold": 0.01663,
+  "round2Deep": 0.00014,
+  "gain": 77.9207759116405,
+  "ratio": 12.41664405056167
+ },
+ "receipt_sha256": "39ca45266293972307bceb2a49ea4c120e20c26cbe72f020563f98c186a20cdc"
+}

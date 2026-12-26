@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fold Confinement</title>
+<meta name="description" content="Load your own model, run a sealed extraction attack against it on your own machine, and export a confinement receipt anyone can re-run from the seed.">
+<meta name="theme-color" content="#02070c">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+/*HOUSE_CSS*/
+.runbox{display:grid;gap:14px}
+.runbox .field{display:grid;gap:6px}
+.runbox label{font:600 13px/1.3 'Hanken Grotesk',system-ui,sans-serif;letter-spacing:.02em;color:var(--ink-2)}
+.runbox input[type=file],.runbox select,.runbox input[type=text]{background:#06111a;border:1px solid #16303f;border-radius:10px;padding:10px 12px;color:var(--ink);font:500 14px/1.3 'Hanken Grotesk',system-ui,sans-serif;width:100%}
+.bar{height:8px;border-radius:99px;background:#0b1a24;overflow:hidden;border:1px solid #16303f}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),#7df0da);width:0;transition:width .25s}
+.bigscore{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.bigscore b{font:800 58px/1 'Fraunces',Georgia,serif;color:var(--cy);letter-spacing:-.02em}
+.bigscore span{font:600 14px/1.4 'Hanken Grotesk',system-ui,sans-serif;color:var(--ink-2);max-width:46ch}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 16px;font:500 14px/1.6 'JetBrains Mono',ui-monospace,monospace}
+.kv i{font-style:normal;color:var(--ink-2)}
+.kv b{font-weight:700;color:var(--ink)}
+table.t{width:100%;border-collapse:collapse;font:500 12.5px/1.5 'JetBrains Mono',ui-monospace,monospace}
+table.t th,table.t td{text-align:right;padding:5px 8px;border-bottom:1px solid #112532;white-space:nowrap}
+table.t th:first-child,table.t td:first-child{text-align:left}
+table.t thead th{color:var(--ink-2);font-weight:600;border-bottom:1px solid #1d3d50}
+table.t td.win{color:var(--cy)}
+table.t td.div{color:var(--rd)}
+.scroll{overflow-x:auto}
+.chart{width:100%;height:auto;display:block}
+.chart text{font:500 11px/1 'JetBrains Mono',ui-monospace,monospace;fill:#8fa6b4}
+.verdict{display:inline-block;padding:2px 9px;border-radius:99px;font:700 11px/1.7 'Hanken Grotesk',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.verdict.ok{background:rgba(73,232,200,.14);color:var(--cy)}
+.verdict.no{background:rgba(255,107,107,.14);color:var(--rd)}
+.verdict.pend{background:rgba(255,207,106,.14);color:var(--gd)}
+.steps{display:grid;gap:10px;counter-reset:s}
+.steps li{list-style:none;display:grid;grid-template-columns:28px 1fr;gap:12px;align-items:start}
+.steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:26px;height:26px;border-radius:99px;background:#0b1a24;border:1px solid #1d3d50;color:var(--cy);font:700 12px/1 'JetBrains Mono',monospace}
+.flow{display:grid;gap:8px}
+.flow .n{border:1px solid #16303f;border-radius:10px;padding:10px 12px;background:#06111a;font:500 13px/1.45 'Hanken Grotesk',system-ui,sans-serif}
+.flow .n b{color:var(--cy);font-family:'JetBrains Mono',monospace;font-size:12px}
+.flow .ar{text-align:center;color:#2b5468;font:700 14px/1 monospace}
+</style>
+</head>
+<body>
+<header class="hero" id="top">
+  <canvas id="crystal" role="img" aria-label="A crystal of 32 faces. Each lit face is one of this build's claims: cyan when it passed, red when it failed, gold while it is still being sealed."></canvas>
+  <div class="hero-shade"></div>
+  <div class="wrap">
+    <p class="eyebrow">AI Native Solutions · Fold Confinement</p>
+    <h1>Can your model <em>be stolen</em> by asking it questions?</h1>
+    <p class="sub">Load your own model. A sealed arsenal of twelve attackers tries to clone it on your machine. You get a confinement score and a receipt anyone can re-run from the seed.</p>
+    <div class="cta"><a class="btn primary" href="#run">Run it on your model →</a><a class="btn ghost" href="#result">The sealed result</a></div>
+  </div>
+  <p class="facet" id="facet" aria-live="polite">Sealing now.</p>
+</header>
+
+<section class="pad" id="run">
+  <div class="wrap">
+    <p class="kline reveal">The product</p>
+    <h2 class="claim reveal">Your file. Your machine. <b>Nothing uploaded.</b></h2>
+    <div class="two reveal">
+      <div class="glass runbox">
+        <h3>1 · Load a model or a query log</h3>
+        <div class="field">
+          <label for="file">An ONNX export, a JSON weights file, or a CSV / JSONL log of your own records</label>
+          <input type="file" id="file" accept=".onnx,.json,.csv,.tsv,.jsonl,.txt">
+        </div>
+        <p class="out" id="fileOut" aria-live="polite">No file chosen. Press a sample below to try it in one click.</p>
+        <div class="row"><button class="btn ghost" id="sampleFold" type="button">Sample: a folded model</button><button class="btn ghost" id="samplePlain" type="button">Sample: a plain model</button></div>
+        <div class="field">
+          <label for="budget">2 · How hard should the thief try?</label>
+          <select id="budget">
+            <option value="scout">Scout — a minute or two. 1,000 queries, 6 of the 12 attackers. A first look</option>
+            <option value="quick">Quick — about ten minutes. 2,000 queries, all twelve attackers</option>
+            <option value="standard">Standard — about forty minutes. 5,000 queries, all twelve</option>
+            <option value="sealed">Sealed — hours in a tab. 20,000 queries, exactly the published run</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="range">3 · The region it may ask about, per input</label>
+          <input type="text" id="range" value="-1,1">
+        </div>
+        <div class="row"><button class="btn primary" id="runBtn" type="button">Run the attack</button><button class="btn ghost" id="stop" type="button">Stop</button></div>
+        <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+        <p class="out" id="runOut" aria-live="polite">Load a file, then press run. Every attacker is trained here, in this tab.</p>
+      </div>
+      <div class="glass runbox">
+        <h3>4 · Your result</h3>
+        <div class="bigscore"><b id="scoreN">—</b><span id="scoreWhat">No run yet. The score has four parts and all four are shown, never a bare number.</span></div>
+        <div class="kv" id="scoreKV"><i>reconstruction error</i><b>—</b><i>resistance against a matched plain control</i><b>—</b><i>roughness-normalised resistance</i><b>—</b><i>does resistance rise as the thief scales</i><b>—</b><i>did any attacker reach parity</i><b>—</b></div>
+        <h3>5 · Export the receipt</h3>
+        <p class="out" id="recOut">The receipt carries the seed, the thresholds declared beforehand and every number, so a third party reproduces the run from the seed alone.</p>
+        <div class="row"><button class="btn primary" id="export" type="button">Download the receipt</button><button class="btn ghost" id="copyRec" type="button">Copy it</button></div>
+      </div>
+    </div>
+    <div class="scroll reveal" style="margin-top:18px"><div id="runTable"></div></div>
+    <details class="honest reveal"><summary>What the score on your own model does and does not say</summary><div class="in">
+      <p><b>One attack is one attack.</b> A score is the result of this arsenal at the budget you chose, against this one model. It is not a proof against every attack.</p>
+      <p><b>A query log has no architecture.</b> With a log, the control is the published reference plain network, not one matched to your model, and the receipt says so.</p>
+      <p><b>A query log cannot be probed for roughness.</b> The roughness normalisation is then left out, and the receipt says that too.</p>
+      <p><b>Scout is a look, not a measurement.</b> It runs six of the twelve attackers at 1,000 queries; the receipt names which ran, and the number will be kinder than the real one.</p>
+      <p><b>The budget is part of the result.</b> At 2,000 queries the thief is weaker than the published run's. Sealed matches it exactly, and takes hours in a tab — run it with node for that.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="result">
+  <div class="wrap">
+    <p class="kline reveal">The sealed run · round 3</p>
+    <h2 class="claim reveal">Twelve attackers, twenty thousand questions each. <b>One of them killed our own hypothesis.</b></h2>
+    <div class="stats" id="receipts">Sealing now.</div>
+    <div class="lede reveal" id="headline">Sealing now.</div>
+  </div>
+</section>
+
+<section class="pad" id="claims">
+  <div class="wrap">
+    <p class="kline reveal">Every kill condition, and what happened to it</p>
+    <h2 class="claim reveal">The pass marks were fixed <b>before the attack code existed.</b></h2>
+    <p class="sub2 reveal" id="claimSummary">Sealing now.</p>
+    <details class="honest reveal" open><summary>All ten bars, each with what it demanded and what it got</summary><div class="in">
+      <div class="stack" id="claimStack">Sealing now.</div>
+      <p>Each bar comes from <a href="PREREGISTERED-ROUND3.md">the pre-registration</a>, whose hash was written into <a href="SEAL.txt">the seal</a> before the harness was written. Git records the order.</p>
+      <p>A bar that failed is kept here in red. None has been moved, softened or dropped.</p>
+      <p>The round's own rule: a round that reports only its favourable number is void.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="depth">
+  <div class="wrap">
+    <p class="kline reveal">The depth curve and the null suite</p>
+    <h2 class="claim reveal">Which ingredient does the work — <b>and it is not the one we predicted.</b></h2>
+    <div class="two reveal">
+      <div class="glass"><h3>Resistance against fold depth</h3><div id="depthChart">Sealing now.</div><div class="out" id="depthOut">Sealing now.</div></div>
+      <div class="glass"><h3>The null suite — the part that killed it</h3><div class="scroll" id="nullTable">Sealing now.</div><div class="out" id="nullOut">Sealing now.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="pad proof" id="glass">
+  <div class="wrap">
+    <h2 class="hl reveal"><span class="a">Don't trust us.</span><br><span class="b">Judge it again.</span></h2>
+    <p class="sub2 reveal">Your browser reads the recorded run and rules on every claim with the same gated code the gate runs. No model, no server.</p>
+    <div class="glass reveal" style="text-align:left"><h3>Judge the run in this tab</h3><div class="row"><button id="rejudge" class="btn primary" type="button">Judge it again</button><button id="showCurve" class="btn ghost" type="button">Print the capacity curve</button></div><p class="out" id="rejudgeOut" aria-live="polite">Press the button.</p></div>
+    <details class="honest reveal"><summary>What this round does not claim, and what is still open</summary><div class="in">
+      <p><b>Four inputs, a few hundred to twenty-five thousand parameters.</b> Nothing here is proven for transformers or at scale.</p>
+      <p><b>Twelve attackers is not every attacker.</b> A stronger one may exist. The code is here so you can be it.</p>
+      <p><b>One output.</b> The attack measures a single scalar output; a many-output model is attacked one output at a time.</p>
+      <p><b>Round 1 returned VOID</b> on its own fairness gate, and that void is on this page, not buried.</p>
+      <p><b>Every divergence is shown as DIVERGED</b>, never dropped. A non-finite number is not a measurement.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad" id="start">
+  <div class="wrap">
+    <p class="kline reveal">Start here</p>
+    <h2 class="claim reveal">Four steps, <b>about a minute.</b></h2>
+    <details class="honest reveal" open><summary>The four steps</summary><div class="in">
+    <ol class="steps">
+      <li><b>Export your model to ONNX or JSON.</b> From PyTorch: one call to its ONNX exporter. From anything else: a JSON file holding the weight matrices and biases. No model at all? Export a CSV of inputs and outputs you already logged.</li>
+      <li><b>Open this page and choose the file.</b> It is read in the tab. It is not sent anywhere; there is no server to send it to.</li>
+      <li><b>Pick how hard the thief should try, then run.</b> Quick answers in under a minute. Sealed matches the published run exactly.</li>
+      <li><b>Download the receipt.</b> It carries the seed, the thresholds and every number. Hand it to anyone; they re-run it and get the same numbers.</li>
+    </ol>
+    <p>Nothing is uploaded at any step. There is no account and no server.</p>
+    <p>A model with more than one output is attacked one output at a time.</p>
+    <p>A query log of fewer than two hundred rows is refused rather than guessed at.</p>
+    </div></details>
+    <details class="honest reveal"><summary>Exporting from PyTorch, Keras or scikit-learn</summary><div class="in">
+      <p><b>PyTorch.</b> <code class="mono">torch.onnx.export(model, example_input, "model.onnx")</code>. Dense layers with tanh, ReLU, sigmoid or leaky ReLU are read.</p>
+      <p><b>Anything else.</b> Write JSON: <code class="mono">{"sizes":[4,16,1],"W":[[...]],"b":[[...]],"acts":["tanh","identity"]}</code>. The reader also takes <code class="mono">{"layers":[{"W":..,"b":..,"act":".."}]}</code> and a bare array of weight matrices.</p>
+      <p><b>No model.</b> A CSV whose last column is the output and whose other columns are the inputs. At least two hundred rows, or it is refused rather than guessed at.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="how">
+  <div class="wrap">
+    <p class="kline reveal">How it works</p>
+    <h2 class="claim reveal">A thief with your answers, <b>and nothing else.</b></h2>
+    <details class="honest reveal" open><summary>The attack, step by step, and the same thing traced from the real run</summary><div class="in">
+    <div class="two">
+      <div class="glass"><h3>The attack, step by step</h3>
+        <div class="flow">
+          <div class="n"><b>1 · ask</b><br>The attacker sends inputs and keeps the answers. It never sees inside.</div>
+          <div class="ar">↓</div>
+          <div class="n"><b>2 · normalise</b><br>Answers are scaled to mean 0 and spread 1 over the asked region, so what is measured is structure and not output size.</div>
+          <div class="ar">↓</div>
+          <div class="n"><b>3 · train twelve thieves</b><br>Flat, wide, deep, fold-shaped, five voting together, and three that choose their next question where their own committee disagrees most.</div>
+          <div class="ar">↓</div>
+          <div class="n"><b>4 · the same thieves on a matched plain control</b><br>Same parameter count, same depth, same activation, no fold. Without this, "hard to copy" means nothing.</div>
+          <div class="ar">↓</div>
+          <div class="n"><b>5 · compare and seal</b><br>Best error on your model over best error on the control, divided by the roughness ratio, with the capacity curve beside it.</div>
+        </div>
+      </div>
+      <div class="glass"><h3>Traced from the real run</h3><div class="scroll" id="traceTable">Sealing now.</div><p class="out" id="traceOut">Sealing now.</p></div>
+    </div>
+    </div></details>
+    <details class="honest reveal"><summary>Why a matched plain control is the whole experiment</summary><div class="in">
+      <p>"Complicated things are hard to copy" is already known and worth nothing. The question is whether <b>folding</b> adds resistance beyond depth and size. So every folded model is matched against a plain network of the same depth, the same parameter count and the same activation, attacked by the same thirteen attackers on the same questions.</p>
+      <p>Roughness is measured too. If a folded function were simply bumpier, it would be harder to fit for an ordinary reason. The page prints the roughness ratio beside every resistance figure, and divides one by the other.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad" id="blueprint">
+  <div class="wrap">
+    <p class="kline reveal">The blueprint</p>
+    <h2 class="claim reveal">Organ by organ, <b>all of it on this page.</b></h2>
+    <details class="honest reveal" open><summary>The six organs this is built from</summary><div class="in">
+    <div class="stack">
+      <div class="srow"><div class="d">1</div><div class="nm"><b>The teachers</b><span>Fixed random structures, never trained. A recursive cube of eight vertices and a silent centre, each vertex itself a cube, the signal multiplied by 0.618 at every fold. Beside it, plain networks matched on depth and parameters.</span></div></div>
+      <div class="srow"><div class="d">2</div><div class="nm"><b>The arsenal</b><span>Twelve attackers on Adam with cosine decay: four flat widths, two deep shapes, two that are themselves fold-shaped with a trainable attenuation, five voting as an ensemble, and three that pick their questions by committee disagreement.</span></div></div>
+      <div class="srow"><div class="d">3</div><div class="nm"><b>The pre-registration</b><span>Every threshold, the arsenal, the depths and the expected shape of the depth curve, written down and hashed before the harness existed. The hash sits in the seal; git records the order.</span></div></div>
+      <div class="srow"><div class="d">4</div><div class="nm"><b>The score</b><span>Reconstruction error, resistance against the matched control, the capacity curve, and resistance divided by roughness. The formula was sealed in the pre-registration and is never tuned.</span></div></div>
+      <div class="srow"><div class="d">5</div><div class="nm"><b>The receipt</b><span>A record on the published <a href="https://sjgant80-hub.github.io/assertion-store/seam/CONTRACT.md">seam/1 contract</a>: six fields, a hash over what is claimed and where from, held as a proposal at the far end. The contract's own test vectors are in this build's tests.</span></div></div>
+      <div class="srow"><div class="d">6</div><div class="nm"><b>The gate</b><span>A mutation gate on every kernel, the seal checked on every push, the page held to the house standard, and a quantum re-scan. Green on a stranger's runner, not on this machine.</span></div></div>
+    </div>
+    <p>Every kernel above is inlined into this page byte for byte, so what you run here is what the gate mutates.</p>
+    <p>The arsenal is in the repository. Replace an attacker with a better one and the number changes.</p>
+    <p>Nothing in the kernel makes a network call.</p>
+    </div></details>
+    <details class="honest reveal"><summary>About this build, and who it credits</summary><div class="in">
+      <p><b>Powered by the Konomi architecture, created by Thomas Frumkin.</b></p>
+      <p><b>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</b></p>
+      <p>The pre-registration follows Gary W. Floyd's rule from his working notes: never choose a measure because it makes the answer you want appear. Every bar on this page was fixed before the code that tests it was written, and the ones that failed are still here.</p>
+      <p>The folded structure under test is the Konomi cube: eight vertices and a silent centre, each vertex itself a cube.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="adoption">
+  <div class="wrap">
+    <p class="kline reveal">What it does for your business</p>
+    <h2 class="claim reveal">You already paid to train it. <b>Can a competitor get it for the cost of an API bill?</b></h2>
+    <div class="stats reveal">
+      <div class="stat"><div class="n"><span class="now" id="adopt1">—</span></div><div class="lab">times worse the best of twelve attackers did on the folded structure than on a matched plain one</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div>
+      <div class="stat"><div class="n"><span class="now" id="adopt2">—</span></div><div class="lab">attackers that reached parity with the plain control on the folded structure</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div>
+      <div class="stat"><div class="n"><span class="now" id="adopt3">—</span></div><div class="lab">roughness ratio: level means the resistance is structure, not a bumpier function</div><a class="src" href="data/run.json">receipt: the recorded run ↗</a></div>
+    </div>
+    <details class="honest reveal"><summary>Rolling it out — a week, not a quarter</summary><div class="in">
+      <p><b>Day one.</b> Export the model you care about most and run Sealed on a laptop. You now have a number and a receipt.</p>
+      <p><b>Day two.</b> Run it on the matched plain baseline you would otherwise have shipped. The difference is the thing you are deciding about.</p>
+      <p><b>Week one.</b> Put the kernel in your own CI. It is pure Node with no dependencies, so the job is one step and the receipt is an artefact of the build.</p>
+      <p><b>Ongoing.</b> Every model release carries a confinement receipt next to its accuracy numbers. When a customer's security team asks whether the model can be lifted through the API, you hand them a file they can re-run.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad" id="brochure">
+  <div class="wrap">
+    <p class="kline reveal">The case, by the people who have to sign it</p>
+    <h2 class="claim reveal">One file. <b>Everyone's question answered from it.</b></h2>
+    <details class="honest reveal" open><summary>The answer each role needs, from the same measurement</summary><div class="in">
+    <div class="stack">
+      <div class="srow"><div class="d">CEO</div><div class="nm"><b>Is the thing we spent the money on actually ours?</b><span>A trained model is an asset that can walk out through its own API. This gives that risk a number, measured on your own file, with a receipt your board can re-run.</span></div></div>
+      <div class="srow"><div class="d">CFO</div><div class="nm"><b>What does the measurement cost?</b><span>It runs on a laptop you already own. No GPU, no per-seat licence, no cloud bill, no data egress — the file never leaves the machine, so there is nothing to meter.</span></div></div>
+      <div class="srow"><div class="d">COO</div><div class="nm"><b>What changes in how we work?</b><span>One step in the build, next to the tests you already run. The output is a JSON file that goes in the release folder.</span></div></div>
+      <div class="srow"><div class="d">CTO</div><div class="nm"><b>Will it tell me something I do not know?</b><span>It separates "hard to copy because it is big" from "hard to copy because of how it is built", by attacking a matched plain network with the same thirteen attackers on the same questions. That comparison is the whole point.</span></div></div>
+      <div class="srow"><div class="d">CISO</div><div class="nm"><b>Where does our model go?</b><span>Nowhere. The attack runs in the browser tab or in your own CI. There is no account, no upload, no telemetry and no network call in the kernel.</span></div></div>
+      <div class="srow"><div class="d">Legal</div><div class="nm"><b>Can we show this to a court or a regulator?</b><span>The receipt names the seed, the thresholds fixed beforehand and every number. A third party re-runs it and gets the same figures, which is what evidence means.</span></div></div>
+      <div class="srow"><div class="d">The team</div><div class="nm"><b>Is it one more thing to maintain?</b><span>Pure Node, no dependencies, one file to call. The whole kernel is on this page, inlined byte for byte.</span></div></div>
+    </div>
+    <p>One measurement answers all seven questions, because they are all the same question asked from different chairs.</p>
+    <p>The receipt is the artefact every one of them can hold.</p>
+    <p>If a better attacker is found, the number moves and the receipt says which arsenal produced it.</p>
+    </div></details>
+    <details class="honest reveal"><summary>Against what you do now, and the risks stated straight</summary><div class="in">
+      <p><b>Against rate limiting.</b> Rate limits raise the cost of asking. They do not tell you whether asking works. This measures whether it works.</p>
+      <p><b>Against watermarking.</b> A watermark tells you afterwards that a copy exists. This tells you beforehand whether a copy is obtainable.</p>
+      <p><b>Against a per-seat scanning service.</b> There is nothing to subscribe to and nothing to upload. The measurement is a file in your repository.</p>
+      <p><b>The risk you should hold against us.</b> A score is one arsenal at one budget on one model. A cleverer attacker may exist, and if one is found the number changes. Every attacker here is in the repository so you can replace them with better ones.</p>
+      <p><b>The second risk.</b> These results are measured on small structures with four inputs. Nothing on this page is evidence about a large language model, and this page does not pretend otherwise.</p>
+    </div></details>
+  </div>
+</section>
+
+<section class="pad alt" id="paper">
+  <div class="wrap">
+    <p class="kline reveal">The method</p>
+    <h2 class="claim reveal">Written down first, <b>then measured.</b></h2>
+    <details class="honest reveal" open><summary>The question, the sealed prediction, the measurement and the result</summary><div class="in">
+    <div class="stack">
+      <div class="srow"><div class="d">Q</div><div class="nm"><b>The question</b><span>If a structure is built by folding — each fold multiplying the stored structure by 1.618 and multiplying the signal that passes outward by 0.618 — can it still be cloned by querying it? The two factors multiply to one at every depth, which is why the prediction can be stated as a ratio and tested, and why a null suite can take it apart.</span></div></div>
+      <div class="srow"><div class="d">H</div><div class="nm"><b>The prediction, sealed before the harness</b><span>A folded teacher resists cloning beyond what its depth and parameter count explain; resistance climbs with fold depth; and the quantitative form was given a band around 2.618 per fold so the number could fail separately from the shape.</span></div></div>
+      <div class="srow"><div class="d">M</div><div class="nm"><b>The measurement</b><span>Twelve attackers, twenty thousand query-answer pairs each, Adam with cosine decay, forty epochs. Four fold depths, each against a plain network matched on depth and parameters. A null suite separating the cube from the attenuation, plus a random-feature control.</span></div></div>
+      <div class="srow"><div class="d">R</div><div class="nm"><b>The result</b><span id="paperResult">Sealing now.</span></div></div>
+      <div class="srow"><div class="d">O</div><div class="nm"><b>What is open</b><span>Transformers. Scale. Attackers not in this arsenal. Many-output models. Each is named here rather than implied as done.</span></div></div>
+    </div>
+    <p>Round 1 of this experiment returned VOID on its own fairness gate. Round 2 returned a result this round retracts.</p>
+    <p>The pre-registration for this round was hashed into the seal before the harness was written.</p>
+    <p>Every threshold on this page comes out of that file and none has moved.</p>
+    </div></details>
+    <details class="honest reveal"><summary>The reds this round carries, in full</summary><div class="in">
+      <div id="redsList">Sealing now.</div>
+    </div></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap frow">
+    <div><div class="brand">Fold Confinement</div><div class="fnote">Built by Kar · MIT licence (holder Simon Gant) · supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a><br>Powered by the Konomi architecture, created by Thomas Frumkin.<br>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</div></div>
+    <div class="taglist"><span>›</span> Your model. Your machine. Your receipt.<br><span>›</span> Every bar fixed before the run.</div>
+  </div>
+</footer>
+<script type="module">
+/*KERNELS*/
+
+/*APP*/
+</script>
+</body>
+</html>

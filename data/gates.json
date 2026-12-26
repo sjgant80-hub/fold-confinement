@@ -1,0 +1,51 @@
+{
+ "witness": "v0.6",
+ "total": 330,
+ "killed": 300,
+ "clean": true,
+ "files": {
+  "src/claims.mjs": {
+   "total": 93,
+   "killed": 92,
+   "ignored": 1,
+   "clean": true
+  },
+  "kernel/score.mjs": {
+   "total": 30,
+   "killed": 27,
+   "ignored": 3,
+   "clean": true
+  },
+  "kernel/seam.mjs": {
+   "total": 16,
+   "killed": 15,
+   "ignored": 1,
+   "clean": true
+  },
+  "kernel/load.mjs": {
+   "total": 145,
+   "killed": 127,
+   "ignored": 18,
+   "clean": true
+  },
+  "kernel/teachers.mjs": {
+   "total": 43,
+   "killed": 36,
+   "ignored": 7,
+   "clean": true
+  },
+  "genome/cell.mjs": {
+   "total": 3,
+   "killed": 3,
+   "ignored": 0,
+   "clean": true
+  }
+ },
+ "nothingToMutate": {
+  "kernel/rng.mjs": "eight lines of a named PRNG and Box-Muller; test/identity.test.mjs pins its output through every teacher it builds, byte for byte against the round-1 harness",
+  "kernel/students.mjs, kernel/arsenal.mjs, kernel/probe.mjs": "the training loops. A mutant here changes a number rather than a verdict, and the sealed run is the record that catches that: out/*.json reproduces from the seed, and .scratch/verify-identical.mjs re-runs cells against it. Gated by reproduction, not by mutation.",
+  "genome/io.mjs, judge.mjs, lane.mjs, health.mjs, tombstone.mjs": "the estate genome's hook template, byte for byte; gated in estate-genome",
+  "vendor/house/**": "the house kit and its ship gate, byte for byte; gated in house-standard",
+  "vendor/light/**": "LIGHT (pinned by SHA-256 in vendor/light/SOURCE.json, held by test/light.test.mjs) and its store shim, byte for byte; the shim is mutation-gated in house-standard, the codec in konomi-tongue"
+ }
+}

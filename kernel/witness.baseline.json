@@ -1,0 +1,142 @@
+[
+  {
+    "mutation": "<= → <",
+    "snippet": "for (let w = 1; w <= 4000; w++) {",
+    "reason": "EQUIVALENT. The width scan always leaves through the `p > targetParams * 3` break long before w reaches 4000 — for the largest target this build uses (25,745 parameters, 5 layers) it breaks at w=92. The loop bound is a guard against a runaway, never a value the search reads. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "> → >=",
+    "snippet": "if (p > targetParams * 3) break;",
+    "reason": "EQUIVALENT. This is only an early exit from a scan that has already recorded its best width; leaving one iteration earlier or later cannot change `best`, because every later width is further from the target than the one already held. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "< → <=",
+    "snippet": "for (let i = 0; i < nLeaf; i++) {",
+    "reason": "EQUIVALENT. One extra iteration writes act[0][nLeaf] on a Float64Array of length nLeaf. JavaScript discards an out-of-range write to a typed array, and nothing reads that index, so the function's output is unchanged. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "< → <=",
+    "snippet": "for (let j = 0; j < lv.n; j++) {",
+    "reason": "EQUIVALENT. Same floor: the extra iteration writes act[l+1][lv.n] out of range on a typed array, which JavaScript discards, and the root value read afterwards is act[depth][0]. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "< → <=",
+    "snippet": "for (let j = 0; j < l.out; j++) {",
+    "reason": "EQUIVALENT. The extra iteration writes bufs[li][l.out] out of range on a typed array and is discarded; the next layer reads only indices below l.out, and the output reads index 0. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "< → <=",
+    "snippet": "if (best === null || err < best.err) best = { sizes, p, err };",
+    "reason": "EQUIVALENT. This only decides a tie. The scan walks strictly increasing parameter counts, so two widths never produce the same distance from the target in any case this build uses; test/identity.test.mjs checks the chosen width is the closest one by exhaustive search. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "< → <=",
+    "snippet": "for (let i = 0; i < S.n; i++) y[i] = f(S.X, i * din);",
+    "reason": "EQUIVALENT. The extra iteration writes y[S.n] out of range on a Float64Array of length S.n, which JavaScript discards; test/identity.test.mjs checks the returned length is exactly S.n and that every value is finite. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "< → <=",
+    "snippet": "for (let t = 16; t < 64; t++) {",
+    "reason": "EQUIVALENT. SHA-256's message schedule has exactly 64 words and w is a Uint32Array of 64. The extra iteration writes w[64], which JavaScript discards on a typed array, and the compression loop below reads only w[0..63]. test/seam.test.mjs checks this implementation against node's own crypto on six inputs including empty and multi-byte unicode, so a real change to the schedule dies there. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "< → <=",
+    "snippet": "const minAt = curve.reduce((a, b) => (b.train < a.train ? b : a));",
+    "reason": "EQUIVALENT. This only decides a tie. On an exact tie the two rungs hold the same error, so the only use made of minAt — comparing its cap with the last rung's — can differ only when the tie includes the last rung, and then last === first, which the next clause answers the same way either side. test/score.test.mjs checks a tie is resolved to the first rung. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": ">= → >",
+    "snippet": "return (minAt.cap < curve[curve.length - 1].cap || last >= first) ? 1 : -1;",
+    "reason": "EQUIVALENT. This clause is only consulted when minAt.cap is NOT below the last rung, which — because ties resolve to the first rung — requires the last rung to be the strict minimum. A strict minimum at the end cannot also equal the first rung, so last === first is unreachable here and the two forms agree. test/score.test.mjs covers the shapes that do reach it. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "> → >=",
+    "snippet": "leakyrelu: (z) => (z > 0 ? z : 0.01 * z), identity: (z) => z, linear: (z) => z, none: (z) ",
+    "reason": "EQUIVALENT. ReLU-family at exactly zero: the true branch yields z = 0 and the false branch yields 0.01 * 0 = 0, so both forms agree. test/load.test.mjs checks the value at zero, at a positive and at a negative. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "> → >=",
+    "snippet": "? (z) => (z > 0 ? z : alpha * z)",
+    "reason": "EQUIVALENT. The same boundary in the alpha-carrying form: at z = 0 the true branch is 0 and the false branch is alpha * 0 = 0 for any alpha. test/load.test.mjs checks two different slopes on a negative input. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "< → <=",
+    "snippet": "for (let i = 0; i < inp; i++) for (let j = 0; j < out; j++) W[j * inp + i] = w.data[i * ou",
+    "reason": "EQUIVALENT. The inner bound of the weight transpose. One extra column writes W[out * inp + i], which is past the end of a Float64Array of exactly out * inp and is discarded by JavaScript, while the value it reads is never used again. test/load.test.mjs transposes a three-column MatMul and checks every output against a hand calculation. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "< → <=",
+    "snippet": "rows.forEach((r, i) => { for (let d = 0; d < din; d++) X[i * din + d] = r[d]; Y[i] = r[din",
+    "reason": "EQUIVALENT. One extra input per row writes X[i * din + din], which is the first input slot of the NEXT row and is overwritten by that row an instant later; for the final row it lands past the end of the Float64Array and is discarded. test/load.test.mjs checks the first input of rows 0 and 1 and that no output leaks into the next row. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "=== → !==",
+    "snippet": "else if (g === 2 && gt === 'bytes') { /* the output name: this reader walks the nodes in o",
+    "reason": "EQUIVALENT. This arm exists only to stop a node output name falling through to the op-type arm, and its body is empty. Narrowing its condition leaves the field unmatched by any later arm, which has the same effect as matching it and doing nothing. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "!== → ===",
+    "snippet": "const hasHeader = head.some((h) => Number.isNaN(Number(h.trim())) && h.trim() !== '');",
+    "reason": "EQUIVALENT. A header of words is removed either by this slice or, when the slice is skipped, by the finite-row filter immediately below, because a word parses as NaN. Both paths give the same rows. test/load.test.mjs reads a header with an empty first cell and one with words. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "&& → ||",
+    "snippet": "else if (g === 2 && gt === 'varint') dtype = Number(gv);",
+    "reason": "EQUIVALENT. An arm of an else-if chain over protobuf fields. Widening it to OR can only catch fields the earlier arms did not want, and in a TensorProto the only varint fields are dims (field 1, taken above) and data_type (field 2, this arm). test/load.test.mjs reads a float64 tensor, where data_type decides the answer. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "&& → ||",
+    "snippet": "else if (g === 9 && gt === 'bytes') raw = gv;",
+    "reason": "EQUIVALENT. Widening this arm can only catch a bytes field that fields 1, 2 and 8 did not take, which leaves float_data (field 4). A packed repeated float and raw_data are the same little-endian bytes, so the value read is identical. test/load.test.mjs reads a model whose weights are float_data and one whose weights are raw_data. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "&& → ||",
+    "snippet": "else if (g === 4 && gt === 'bytes') fdata = gv;",
+    "reason": "EQUIVALENT. The last bytes arm of the TensorProto chain: widening it catches only fields that no earlier arm took, and a TensorProto this reader accepts has none left. test/load.test.mjs reads both storage forms. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "&& → ||",
+    "snippet": "else if (g === 5 && gt === 'bytes') {            // attribute: 1=name, 2=f, 3=i",
+    "reason": "EQUIVALENT. The attribute arm of the NodeProto chain. Fields 1, 2 and 4 are taken by the arms above, so widening this one catches nothing a real NodeProto carries. test/load.test.mjs reads nodes with an int attribute, a float attribute and none. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "&& → ||",
+    "snippet": "if (h === 1 && ht === 'bytes') an = pbStr(buf, hv);",
+    "reason": "EQUIVALENT. The attribute-name arm. Within an AttributeProto the other fields this reader reads are a float (wire type 5) and an int (wire type 0), neither of which is bytes, so widening to OR matches nothing new. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "&& → ||",
+    "snippet": "else if (h === 2 && ht === 'f32') af = new DataView(buf.buffer, buf.byteOffset + hv, 4).ge",
+    "reason": "EQUIVALENT. The float-value arm. The only other fields present are the name (bytes) and the int value (varint), both taken by their own arms, so widening matches nothing new. test/load.test.mjs reads a node carrying a float attribute and checks the slope it sets. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "&& → ||",
+    "snippet": "else if (h === 3 && ht === 'varint') ai = Number(hv);",
+    "reason": "EQUIVALENT. The int-value arm, last in its chain: widening it catches only fields the arms above did not take, and an AttributeProto this reader reads has none left. test/load.test.mjs reads transB, which is exactly this field. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "&& → ||",
+    "snippet": "if (op === 'Gemm' && n.in[2] && matOf(n.in[2])) b = matOf(n.in[2]).data;",
+    "reason": "EQUIVALENT. The second conjunct of the bias lookup. In any graph this reader accepts, a Gemm that names a third input names an initializer, and one that does not leaves both terms undefined, so the two forms agree. test/load.test.mjs loads a Gemm with a bias and a Gemm with none. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "&& → ||",
+    "snippet": "if (op === 'LeakyRelu' && typeof n.attrs.alpha === 'number') layers[layers.length - 1].alp",
+    "reason": "EQUIVALENT. Widening this would let a non-LeakyRelu node record an alpha, but alpha is consulted only where the activation is leakyrelu, so no output changes. test/load.test.mjs checks two LeakyRelu slopes and the other activations. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "|| → &&",
+    "snippet": "if (lower.endsWith('.csv') || lower.endsWith('.tsv') || lower.endsWith('.jsonl')) return f",
+    "reason": "EQUIVALENT. Narrowing the extension test sends the file to the content sniff instead, which reads a tab-separated or line-delimited numeric table as exactly the same query log. test/load.test.mjs routes .csv, .tsv and .jsonl, and a .csv name holding JSON. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "<= → <",
+    "snippet": "const fallsThroughout = curve.every((p, i) => i === 0 || p.train <= curve[i - 1].train * 1",
+    "reason": "EQUIVALENT. The comparison already carries a 1.0001 slack, so the two forms differ only when a measured error equals the one before it times exactly 1.0001 in double precision, which a training error never lands on. test/score.test.mjs pins the falling, flat, rising and middle-minimum shapes this clause decides. Reviewed 2026-12-26."
+  },
+  {
+    "mutation": "> → >=",
+    "snippet": "tanh, relu: (z) => (z > 0 ? z : 0), sigmoid: (z) => 1 / (1 + Math.exp(-z)),",
+    "reason": "EQUIVALENT. ReLU at exactly zero is zero under both forms: the true branch yields z = 0 and the false branch yields the literal 0. test/load.test.mjs checks ReLU at zero, at a positive and at a negative. Reviewed 2026-12-26."
+  }
+]
