@@ -37,7 +37,7 @@
   {
     "mutation": "< → <=",
     "snippet": "for (let t = 16; t < 64; t++) {",
-    "reason": "EQUIVALENT. SHA-256's message schedule has exactly 64 words and w is a Uint32Array of 64. The extra iteration writes w[64], which JavaScript discards on a typed array, and the compression loop below reads only w[0..63]. test/seam.test.mjs checks this implementation against node's own crypto on six inputs including empty and multi-byte unicode, so a real change to the schedule dies there. Reviewed 2026-12-26."
+    "reason": "EQUIVALENT. SHA-256's message schedule has exactly 64 words and w is a Uint32Array of 64. The extra iteration writes w[64], which JavaScript discards on a typed array, and the compression loop below reads only w[0..63]. test/seam.test.mjs checks this implementation against node's own crypto at every message length from 0 to 200, and on raw bytes across the same block boundary, so a real change to the schedule dies there. (Until 2026-12-27 that check was six fixed strings, none of which landed on a block boundary; a padding fault in the line below it survived them.) Reviewed 2026-12-26."
   },
   {
     "mutation": "< → <=",

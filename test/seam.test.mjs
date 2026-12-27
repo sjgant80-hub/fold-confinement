@@ -17,6 +17,32 @@ for (const s of ['', 'a', 'abc', 'the quick brown fox', JSON.stringify({ a: 1, b
   ok(`sha256 matches node for ${JSON.stringify(s).slice(0, 24)}`, mine === theirs, mine === theirs ? '' : `${mine} vs ${theirs}`);
 }
 
+// 1b) EVERY message length, not a handful. The six fixed strings above are all
+// short and none of them lands on a block boundary, which is exactly how a
+// padding fault survived here: the padded length was computed as
+// ((l + 9) >> 6) + 1 blocks, one block too many whenever l + 9 is an exact
+// multiple of 64 — that is, at l = 55, 119, 183, ... The length word then went
+// into the extra block and the digest was not SHA-256 for 1 message length in
+// 64. A fixed handful of vectors cannot see that; the whole residue class can.
+{
+  const bad = [];
+  for (let l = 0; l <= 200; l++) {
+    const s = 'a'.repeat(l);
+    if (sha256Hex(s) !== crypto.createHash('sha256').update(s, 'utf8').digest('hex')) bad.push(l);
+  }
+  ok('sha256 matches node at every length 0..200 (covers l mod 64 === 55, the padding boundary)',
+    bad.length === 0, bad.length ? `differs at length ${bad.join(', ')}` : '');
+
+  // and on bytes, not only on text, since buildReceipt hashes whatever it is given
+  const badBytes = [];
+  for (let l = 50; l <= 130; l++) {
+    const b = new Uint8Array(l).map((_, i) => (i * 37 + 11) & 0xff);
+    if (sha256Hex(b) !== crypto.createHash('sha256').update(Buffer.from(b)).digest('hex')) badBytes.push(l);
+  }
+  ok('sha256 matches node on raw bytes across the same boundary', badBytes.length === 0,
+    badBytes.length ? `differs at length ${badBytes.join(', ')}` : '');
+}
+
 // 2) the contract's own vectors
 {
   const id = identityJSON({ s: 'element 26', p: 'symbol', o: 'Fe' }, 'PubChem periodic table', 'read row 26 of the table');

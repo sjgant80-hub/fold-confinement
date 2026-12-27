@@ -32,7 +32,7 @@ const K = new Uint32Array([
 export function sha256Hex(input) {
   const bytes = typeof input === 'string' ? new TextEncoder().encode(input) : new Uint8Array(input);
   const l = bytes.length, bitLen = l * 8;
-  const withPad = new Uint8Array((((l + 9) >> 6) + 1) << 6);
+  const withPad = new Uint8Array((((l + 8) >> 6) + 1) << 6);
   withPad.set(bytes); withPad[l] = 0x80;
   const dv = new DataView(withPad.buffer);
   dv.setUint32(withPad.length - 4, bitLen >>> 0, false);
