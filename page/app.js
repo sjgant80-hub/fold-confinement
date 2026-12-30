@@ -23,7 +23,7 @@ function renderSealed() {
   $('claimStack').innerHTML = S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span><i>bar:</i> ${esc(v.bar)}</span><span><i>got:</i> ${esc(v.result)}</span>${v.pass === true ? '<span class="tag cy">pass</span>' : v.pass === false ? '<span class="tag rd">fail · kept</span>' : SEALING}</div></div>`).join('');
 
   const n = (p) => S.verdicts.filter((v) => v.pass === p).length;
-  $('facet').innerHTML = S.run ? `${n(true)} of ${S.verdicts.length} bars passed · ${n(false)} failed and kept · point at a face` : 'Sealing now · the gold faces are its claims';
+  $('facet').innerHTML = S.run ? 'Each lit face is a tested claim · point at one' : 'Sealing now · the gold faces are its claims';
 
   if (!A || !A.ok) {
     for (const id of ['headline', 'depthOut', 'nullOut', 'traceOut']) $(id).textContent = 'The sealed run is not on file yet.';

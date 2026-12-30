@@ -204,11 +204,12 @@ table.t td.div{color:var(--rd)}
   <div class="hero-shade"></div>
   <div class="wrap">
     <p class="eyebrow">AI Native Solutions · Fold Confinement</p>
-    <h1>Can your model <em>be stolen</em> by asking it questions?</h1>
-    <p class="sub">Load your own model. A sealed arsenal of twelve attackers tries to clone it on your machine. You get a confinement score and a receipt anyone can re-run from the seed.</p>
+    <h1>Find out if your AI <em>can be stolen.</em></h1>
+    <p class="sub">Load your model. Twelve attackers try to copy it just by asking it questions, all on your own machine. You get a score and a receipt anyone can re-run.</p>
+    <div id="wins" style="display:flex;flex-wrap:wrap;gap:14px 36px;margin:20px 0 6px"><div style="max-width:260px"><b style="display:block;font-size:clamp(1.5rem,3.4vw,2.3rem);line-height:1.15">12</b><span>attackers run against your model</span></div><div style="max-width:260px"><b style="display:block;font-size:clamp(1.5rem,3.4vw,2.3rem);line-height:1.15">1</b><span>receipt anyone can re-run from the seed</span></div></div>
     <div class="cta"><a class="btn primary" href="#run">Run it on your model →</a><a class="btn ghost" href="#result">The sealed result</a></div>
   </div>
-  <p class="facet" id="facet" aria-live="polite">6 of 10 bars passed · 4 failed and kept · point at a face</p>
+  <p class="facet" id="facet" aria-live="polite">Each lit face is a tested claim · point at one</p>
 </header>
 
 <section class="pad" id="run">
@@ -967,7 +968,7 @@ function renderSealed() {
   $('claimStack').innerHTML = S.verdicts.map((v) => `<div class="srow ${v.pass === false ? 'red' : v.pass === null ? 'gold' : ''}"><div class="d">${v.id}</div><div class="nm"><b>${esc(v.name)}</b><span><i>bar:</i> ${esc(v.bar)}</span><span><i>got:</i> ${esc(v.result)}</span>${v.pass === true ? '<span class="tag cy">pass</span>' : v.pass === false ? '<span class="tag rd">fail · kept</span>' : SEALING}</div></div>`).join('');
 
   const n = (p) => S.verdicts.filter((v) => v.pass === p).length;
-  $('facet').innerHTML = S.run ? `${n(true)} of ${S.verdicts.length} bars passed · ${n(false)} failed and kept · point at a face` : 'Sealing now · the gold faces are its claims';
+  $('facet').innerHTML = S.run ? 'Each lit face is a tested claim · point at one' : 'Sealing now · the gold faces are its claims';
 
   if (!A || !A.ok) {
     for (const id of ['headline', 'depthOut', 'nullOut', 'traceOut']) $(id).textContent = 'The sealed run is not on file yet.';
